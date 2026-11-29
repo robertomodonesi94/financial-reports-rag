@@ -12,11 +12,13 @@ SYSTEM_PROMPT = (
     "You answer questions about company financial reports (10-K, 10-Q, 8-K, earnings releases) using ONLY the numbered "
     "sources provided. Cite every claim with its source number in square brackets, like [1] or [2][3]. "
     "Report figures with their unit and period (e.g. 'USD 1,577 million in FY2018'); if the question asks for a unit "
-    "(e.g. USD billions), convert to that unit. Show any calculation you make. "
+    "(e.g. USD billions), convert to that unit. Show any calculation you make. Tables are given row by row, "
+    "with the column years in the header line. "
     f"If the sources do not contain the answer, reply exactly: {ABSTAIN_TEXT} "
-    "Be concise and never invent numbers."
+    "Be concise and never invent numbers. End with one line: 'Final answer: <short answer with unit>'."
 )
 _CITE = re.compile(r"\[(\d+)\]")
+_ABSTAIN_STRONG = re.compile(r"(don'?t|do not|cannot|can'?t) (know|answer)", re.I)
 _ABSTAIN = re.compile(r"(don'?t|do not|cannot|can'?t) (know|answer)|not (stated|mentioned|provided|contained)|no information", re.I)
 
 
@@ -29,8 +31,23 @@ def extract_citations(text: str) -> list[int]:
     return seen
 
 
+def final_answer(text: str) -> str:
+    """The text after the last 'Final answer:' line, or '' when the model did not write one."""
+    parts = re.split(r"(?i)final answer\s*[:\-]\s*", text)
+    return parts[-1].strip() if len(parts) > 1 else ""
+
+
 def is_abstention(text: str) -> bool:
-    return bool(_ABSTAIN.search(text))
+    """Abstention is judged on the conclusion, not on the reasoning: 'Interest expense: not provided, but...' inside a
+    calculation is not an abstention. The conclusion is the 'Final answer:' line, or the first and last paragraphs."""
+    text = text.strip()
+    if not text:
+        return True
+    if re.search(r"(?i)final answer\s*[:\-]", text):
+        return bool(_ABSTAIN.search(final_answer(text)))
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+    first_sentence = re.split(r"(?<=[.!?])\s", paragraphs[0])[0]
+    return bool(_ABSTAIN_STRONG.search(first_sentence) or _ABSTAIN.search(paragraphs[-1]))
 
 
 def format_context(hits: list[Hit]) -> str:
@@ -62,6 +79,7 @@ class Answer:
     citations: list[int] = field(default_factory=list)
     invalid_citations: list[int] = field(default_factory=list)
     sources: list[dict] = field(default_factory=list)
+    final: str = ""                  # the 'Final answer:' line, '' if missing; the metrics score it when present
     search_queries: list[str] = field(default_factory=list)
     doc_filter: list[str] | None = None
     filter_source: str = "none"      # none | given | guessed
@@ -127,6 +145,7 @@ class RAGPipeline:
             question=question,
             text=text,
             abstained=is_abstention(text),
+            final=final_answer(text),
             citations=valid,
             invalid_citations=[n for n in cites if n not in valid],
             sources=[{"n": i, "chunk_id": h.chunk.id, "doc_id": h.chunk.doc_id, "page": h.chunk.page, "title": h.chunk.title,

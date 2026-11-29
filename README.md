@@ -58,7 +58,7 @@ The default model is a 7B instruct model loaded in 4 bit (it fits a free Colab T
 
 ```bash
 pip install -e ".[api,dev]"
-pytest                      # 62 tests: retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
+pytest                      # 66 tests: retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
 ```
 
 Set `embedder: hashing` and `llm_backend: fake` to exercise the whole pipeline offline.
@@ -131,6 +131,8 @@ If the index was built with a sentence-transformers model, build the image with 
 
 ## Design decisions
 
+- **Tables are read row by row.** Plain PDF extraction returns one table cell per line, so a figure loses its row label and its year. `pdf_layout: rows` rebuilds the visual rows from word positions (`Trade receivables, net 1,615.9 1,864.3`), chunks keep their line breaks, and every chunk after the first repeats the page header (statement title and column years).
+- **Score the conclusion, not the reasoning.** The model ends with `Final answer: ...`; abstention and `number_match` are judged on that line, so a figure met halfway through a calculation, or a "not provided" inside the reasoning, does not count.
 - **Page-aware chunks.** Chunks never cross a page, so retrieval can be scored against the evidence page and every answer points to a page a human can open.
 - **Hybrid retrieval.** Line items, tickers and figures ("capital expenditure", "PP&E", "1,577") are matched lexically; embeddings alone often miss them. Fusion is rank based, so scores of different scales need no calibration.
 - **Shared vs per-document search.** Searching one report is easier; a company-wide assistant must first find the right report. Both are measured.
@@ -145,7 +147,7 @@ If the index was built with a sentence-transformers model, build the image with 
 ## Limitations
 
 - A free T4 has ~15 GB: the sources given to the model are capped (`max_context_chars`, ~3-4k tokens); with k=10 the lowest-ranked chunks may be cut.
-- PDF text extraction flattens tables: row labels and figures lose their alignment, so table questions are the hardest.
+- Row rebuilding assumes one table per row band: multi-column pages or rotated tables can still be mixed up.
 - Exact cosine search over tens of thousands of chunks; a vector database is not needed at this scale.
 - `number_match` checks only the first figure of the gold answer; `f1` under-scores paraphrases. Read the answers.
 - A 7B model in 4 bit follows the agent's JSON protocol imperfectly: failures are logged as `invalid` steps.

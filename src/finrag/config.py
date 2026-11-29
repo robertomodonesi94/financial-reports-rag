@@ -13,6 +13,7 @@ class Config:
     data_dir: str = "data"
     max_docs: int = 0            # 0 = every report referenced by the FinanceBench questions
     # chunking (inside each PDF page, so every chunk keeps its page number)
+    pdf_layout: str = "rows"   # rows: table rows rebuilt from word positions | plain: PyMuPDF default (before 2026-11-29)
     chunk_words: int = 220
     overlap_words: int = 40
     # retrieval

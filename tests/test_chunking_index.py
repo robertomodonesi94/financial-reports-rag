@@ -74,3 +74,25 @@ def test_retriever_rejects_mismatched_embedder(index):
 
     with pytest.raises(ValueError):
         Retriever(index, Other())
+
+
+def test_page_rows_rebuilds_table_rows_from_word_positions():
+    from finrag.financebench import page_rows
+    words = [  # x0, y0, x1, y1, text: cells come one per line in plain extraction
+        (300, 100, 330, 110, "2020"), (380, 100, 410, 110, "2019"), (50, 100, 120, 110, "As"), (125, 100, 140, 110, "of"),
+        (50, 120, 110, 130, "Trade"), (115, 120, 190, 130, "receivables,"), (195, 120, 220, 130, "net"),
+        (300, 121, 340, 131, "1,615.9"), (380, 121, 420, 131, "1,864.3"),
+    ]
+    assert page_rows(words) == "As of 2020 2019\nTrade receivables, net 1,615.9 1,864.3"
+
+
+def test_chunks_keep_lines_and_repeat_the_page_header():
+    from finrag.chunking import page_header
+    lines = ["Table of Contents", "Consolidated Balance Sheet", "As of June 30, 2020 2019"] + [f"Item {i} {i}.0 {i}.5" for i in range(80)]
+    text = "\n".join(lines)
+    header = page_header(lines)
+    assert header == "Consolidated Balance Sheet | As of June 30, 2020 2019"
+    chunks = make_chunks("D", "T", text, size=60, overlap=10, header=header)
+    assert len(chunks) > 1 and "\nItem 1 1.0 1.5\n" in chunks[0].text
+    assert chunks[1].text.startswith("[Consolidated Balance Sheet | As of June 30, 2020 2019]\n")
+    assert not chunks[0].text.startswith("[")

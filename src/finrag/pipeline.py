@@ -43,12 +43,16 @@ def fetch(cfg: Config, log: Callable[[str], None] = print) -> list[str]:
 
 
 def ingest(cfg: Config, log: Callable[[str], None] = print,
-           read_pages: Callable[[Path], list[str]] = fb.pdf_pages) -> VectorIndex:
+           read_pages: Callable[[Path], list[str]] | None = None) -> VectorIndex:
     """Index every PDF in data/pdf/. Metadata comes from data/documents.json when present (your own PDFs work too)."""
     pdfs = sorted(cfg.pdf_dir.glob("*.pdf"))
     if not pdfs:
         raise ValueError(f"No PDF in {cfg.pdf_dir}: run `python -m finrag fetch` or copy your PDFs there")
     meta = json.loads(cfg.meta_path.read_text(encoding="utf-8")) if cfg.meta_path.exists() else {}
+    if read_pages is None:
+        def read_pages(path: Path) -> list[str]:
+            return fb.pdf_pages(path, layout=cfg.pdf_layout)
+    log(f"Reading {len(pdfs)} PDFs (layout: {cfg.pdf_layout})")
     chunks: list[Chunk] = []
     for path in pdfs:
         doc_id = path.stem

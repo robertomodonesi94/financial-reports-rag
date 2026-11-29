@@ -106,3 +106,23 @@ def test_toolbox_validation(retriever, docs):
     assert tb.run("get_document_info", {"doc_id": "GAMMA_2023Q2_10Q"})["period"] == 2023
     assert len(tb.run("list_documents", {})) == 3
     assert [d["doc_id"] for d in tb.run("list_documents", {"company": "beta"})] == ["BETA_2023_10K"]
+
+
+def test_abstention_is_judged_on_the_conclusion():
+    from finrag.rag import final_answer
+    reasoning = ("Operating income: $11,512 million [1]\nInterest expense after-tax: Not provided in the sources, but the cash flow "
+                 "statement gives D&A of $2,763 million [2].\n\nEBITDA less capex = 11,512 + 2,763 - 5,207 = 9,068.\n"
+                 "Final answer: USD 9,068 million")
+    assert not is_abstention(reasoning) and final_answer(reasoning) == "USD 9,068 million"
+    assert is_abstention("To compute it we need COGS.\n\nThe sources lack COGS.\n\nI don't know based on the provided documents.")
+    assert is_abstention("Based on the provided documents, I don't know the answer. The table shows only 2019.")
+    assert is_abstention("Reasoning...\nFinal answer: I don't know based on the provided documents.")
+    assert not is_abstention("Revenue was $5 million in the year; the previous figure is not provided.\n\nRevenue grew 10% [1].")
+    assert final_answer("no final line here") == ""
+
+
+def test_rag_answer_exposes_the_final_line(retriever):
+    llm = FakeLLM(responses=["Capex is shown in the cash flow statement [1].\nFinal answer: USD 1,577 million"])
+    ans = RAGPipeline(retriever, llm, top_k=3).ask("What was ACME's capital expenditure in 2022?")
+    assert ans.final == "USD 1,577 million" and not ans.abstained
+    assert "Final answer" in llm.calls[0][0]["content"]   # the prompt asks for it

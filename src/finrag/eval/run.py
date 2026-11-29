@@ -44,7 +44,8 @@ def summarize_retrieval(rows: list[dict]) -> dict:
 
 def run_rag(ex: dict, rag, scope: str = "shared") -> dict:
     a = rag.ask(ex["question"], doc_ids=ex["doc_ids"] if scope == "per_doc" and ex["doc_ids"] else None)
-    row = _score_common(ex, a.text, a.abstained)
+    row = _score_common(ex, a.final or a.text, a.abstained)   # score the conclusion, not numbers met along the way
+    row["full_answer"] = a.text
     if ex["type"] != "unanswerable":
         row["doc_hit"] = float(doc_hit([s["doc_id"] for s in a.sources], ex["doc_ids"]))
         ph = page_hit([(s["doc_id"], s["page"]) for s in a.sources], ex.get("pages", []))

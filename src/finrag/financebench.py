@@ -65,14 +65,39 @@ def download_pdf(doc_name: str, dest: str | Path, pause: float = 0.5) -> Path:
     return path
 
 
-def pdf_pages(path: str | Path) -> list[str]:
-    """Plain text of every page (index = zero-based page number)."""
+def _open_pdf(path):
     try:
         import pymupdf
     except ImportError:  # older PyMuPDF releases
         import fitz as pymupdf
-    with pymupdf.open(str(path)) as doc:
-        return [page.get_text() for page in doc]
+    return pymupdf.open(str(path))
+
+
+def page_rows(words: list[tuple], band: float = 3.0) -> str:
+    """Rebuild the visual lines of a page from word boxes (x0, y0, x1, y1, text, ...).
+
+    PDF text extraction returns table cells one per line ("Trade receivables, net" / "1,615.9" / "1,864.3"), so the model cannot
+    tell which figure belongs to which row and year. Grouping words by vertical position gives back
+    "Trade receivables, net 1,615.9 1,864.3" under "As of June 30, 2020 2019"."""
+    rows: list[tuple[float, list[tuple]]] = []
+    for w in sorted(words, key=lambda w: ((w[1] + w[3]) / 2, w[0])):
+        y = (w[1] + w[3]) / 2
+        if rows and abs(rows[-1][0] - y) <= band:
+            rows[-1][1].append(w)
+        else:
+            rows.append((y, [w]))
+    return "\n".join(" ".join(w[4] for w in sorted(ws, key=lambda w: w[0])) for _, ws in rows)
+
+
+def pdf_pages(path: str | Path, layout: str = "rows") -> list[str]:
+    """Text of every page (index = zero-based page number).
+    layout="rows": one line per visual row, so table rows stay together; layout="plain": PyMuPDF's default text order."""
+    if layout not in {"rows", "plain"}:
+        raise ValueError("layout must be 'rows' or 'plain'")
+    with _open_pdf(path) as doc:
+        if layout == "plain":
+            return [page.get_text() for page in doc]
+        return [page_rows(page.get_text("words")) for page in doc]
 
 
 def doc_title(meta: dict) -> str:
