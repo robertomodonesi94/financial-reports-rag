@@ -96,6 +96,8 @@ def summarize(rows: list[dict]) -> dict:
         "f1": _avg([r["f1"] for r in ans]),
         "citation_precision": _avg([r.get("citation_precision") for r in ans]),
         "false_abstention": _avg([r["abstained"] for r in ans]),
+        # among the answers given (not abstained) to questions with a figure: how many are wrong, i.e. confidently wrong
+        "wrong_answer_rate": _avg([r.get("number_match") is False for r in ans if not r["abstained"] and r.get("number_match") is not None]),
         "abstention_accuracy": _avg([r["abstained"] for r in una]),
         "invalid_citation_rate": _avg([bool(r.get("invalid_citations")) for r in ans]),
     }

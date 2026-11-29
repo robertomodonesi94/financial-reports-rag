@@ -126,3 +126,27 @@ def test_rag_answer_exposes_the_final_line(retriever):
     ans = RAGPipeline(retriever, llm, top_k=3).ask("What was ACME's capital expenditure in 2022?")
     assert ans.final == "USD 1,577 million" and not ans.abstained
     assert "Final answer" in llm.calls[0][0]["content"]   # the prompt asks for it
+
+
+def test_calculation_line_is_computed_by_the_code():
+    from finrag.rag import calculation
+    assert calculation("Revenue grew.\nCalculation: (177,866 - 135,987) / 135,987 * 100\nFinal answer: 66.1%")[1] == pytest.approx(30.796, rel=1e-3)
+    assert calculation("Calculation: ($8,400 - $8,000) = 400")[1] == 400
+    assert calculation("Calculation: 15,357 / 38,655 * 100 %")[1] == pytest.approx(39.73, rel=1e-3)
+    assert calculation("Calculation: ((65,984 / 65,398) ** (1/2) - 1) * 100")[1] == pytest.approx(0.447, rel=1e-2)
+    assert calculation("no calculation here") == ("", None)
+    assert calculation("Calculation: revenue / assets")[1] is None          # not arithmetic: ignored
+    assert calculation("Calculation: __import__('os')")[1] is None
+
+
+def test_rag_scores_the_computed_value_not_the_models_arithmetic(pipeline):
+    from finrag.eval.run import evaluate
+    gold = [{"id": "q1", "question": "What was ACME's capex growth in FY2022, in percent?", "answer": "14.9%",
+             "doc_ids": ["ACME_2022_10K"], "pages": [["ACME_2022_10K", 1]], "type": "numeric"}]
+    pipeline.llm = FakeLLM(fn=lambda m: "Capex [1].\nCalculation: (1,577 - 1,373) / 1,373 * 100\nFinal answer: 21.3%")
+    res = evaluate(gold, pipeline, "rag")
+    row = res["rows"][0]
+    assert row["number_match"] is True and row["model_arithmetic_right"] is False   # the model's own 21.3% was wrong
+    assert res["summary"]["wrong_answer_rate"] == 0.0
+    pipeline.llm = FakeLLM(fn=lambda m: "Capex [1].\nFinal answer: 21.3%")
+    assert evaluate(gold, pipeline, "rag")["summary"]["wrong_answer_rate"] == 1.0  # answered, and wrong

@@ -58,7 +58,7 @@ The default model is a 7B instruct model loaded in 4 bit (it fits a free Colab T
 
 ```bash
 pip install -e ".[api,dev]"
-pytest                      # 66 tests: retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
+pytest                      # 68 tests: retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
 ```
 
 Set `embedder: hashing` and `llm_backend: fake` to exercise the whole pipeline offline.
@@ -97,6 +97,7 @@ Metrics (cheap and transparent; read the answers too):
 |---|---|
 | `doc_hit`, `page_hit` | a retrieved chunk comes from the gold report / lies on the gold evidence page |
 | `number_match` | the answer contains the gold figure within 1% (lenient on million/billion and ratio/percent) |
+| `wrong_answer_rate` | among the answers given (not abstentions), the share with a wrong figure: confidently wrong |
 | `f1` | token overlap with the gold answer (screening only: it under-scores correct paraphrases) |
 | `citation_precision`, `invalid_citation_rate` | cited reports that are gold reports; answers citing sources that do not exist |
 | `false_abstention`, `abstention_accuracy` | abstains on an answerable question; abstains on an unanswerable one |
@@ -132,6 +133,8 @@ If the index was built with a sentence-transformers model, build the image with 
 ## Design decisions
 
 - **Tables are read row by row.** Plain PDF extraction returns one table cell per line, so a figure loses its row label and its year. `pdf_layout: rows` rebuilds the visual rows from word positions (`Trade receivables, net 1,615.9 1,864.3`), chunks keep their line breaks, and every chunk after the first repeats the page header (statement title and column years).
+- **The code does the arithmetic.** A 7B model reads the right figures and then miscomputes (Amazon revenue growth 66% instead of 31%). The model writes `Calculation: <expression>`; the safe calculator evaluates it and that value is scored (program-aided reasoning). `model_arithmetic_right` records whether the model's own number would have been right.
+- **Confidently wrong is worse than "I don't know".** `wrong_answer_rate` = answers given (not abstentions) with a wrong figure; fewer abstentions are only progress if this does not rise.
 - **Score the conclusion, not the reasoning.** The model ends with `Final answer: ...`; abstention and `number_match` are judged on that line, so a figure met halfway through a calculation, or a "not provided" inside the reasoning, does not count.
 - **Page-aware chunks.** Chunks never cross a page, so retrieval can be scored against the evidence page and every answer points to a page a human can open.
 - **Hybrid retrieval.** Line items, tickers and figures ("capital expenditure", "PP&E", "1,577") are matched lexically; embeddings alone often miss them. Fusion is rank based, so scores of different scales need no calibration.

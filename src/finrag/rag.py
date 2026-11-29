@@ -5,6 +5,7 @@ import re
 from dataclasses import asdict, dataclass, field, replace
 
 from .llm import ABSTAIN_TEXT, LLM
+from .tools import ToolError, safe_eval
 from .query import expand_glossary, guess_docs, rewrite_with_llm
 from .retrieve import Hit, Retriever
 
@@ -15,7 +16,9 @@ SYSTEM_PROMPT = (
     "(e.g. USD billions), convert to that unit. Show any calculation you make. Tables are given row by row, "
     "with the column years in the header line. "
     f"If the sources do not contain the answer, reply exactly: {ABSTAIN_TEXT} "
-    "Be concise and never invent numbers. End with one line: 'Final answer: <short answer with unit>'."
+    "Be concise and never invent numbers. If the answer needs arithmetic, do not compute it yourself: write the formula with the "
+    "figures on one line as 'Calculation: <arithmetic expression>' (e.g. 'Calculation: (177866 - 135987) / 135987 * 100'); "
+    "it will be computed for you. End with one line: 'Final answer: <short answer with unit>'."
 )
 _CITE = re.compile(r"\[(\d+)\]")
 _ABSTAIN_STRONG = re.compile(r"(don'?t|do not|cannot|can'?t) (know|answer)", re.I)
@@ -35,6 +38,26 @@ def final_answer(text: str) -> str:
     """The text after the last 'Final answer:' line, or '' when the model did not write one."""
     parts = re.split(r"(?i)final answer\s*[:\-]\s*", text)
     return parts[-1].strip() if len(parts) > 1 else ""
+
+
+_CALC = re.compile(r"(?im)^\W*calculation\s*[:\-]\s*(.+)$")
+
+
+def calculation(text: str) -> tuple[str, float | None]:
+    """The last 'Calculation:' line and its value computed by the safe calculator (None if missing or not arithmetic).
+    Thousands separators, currency signs and a trailing '%' are removed; anything else that is not arithmetic is rejected."""
+    lines = _CALC.findall(text)
+    if not lines:
+        return "", None
+    expr = lines[-1].strip().rstrip(".")
+    expr = expr.split("=")[0]                                 # 'a / b = 0.5' -> 'a / b'
+    clean = re.sub(r"(?<=\d),(?=\d{3}\b)", "", expr)          # 1,577 -> 1577
+    clean = clean.replace("$", "").replace("\u2212", "-").replace("\u00d7", "*").replace("\u00f7", "/")
+    clean = re.sub(r"%\s*$", "", clean).strip()
+    try:
+        return expr.strip(), float(safe_eval(clean))
+    except (ToolError, ValueError, TypeError, OverflowError):
+        return expr.strip(), None
 
 
 def is_abstention(text: str) -> bool:
@@ -80,6 +103,8 @@ class Answer:
     invalid_citations: list[int] = field(default_factory=list)
     sources: list[dict] = field(default_factory=list)
     final: str = ""                  # the 'Final answer:' line, '' if missing; the metrics score it when present
+    calculation: str = ""            # the model's 'Calculation:' line
+    computed: float | None = None    # its value, computed by the code (replaces the model's arithmetic in the score)
     search_queries: list[str] = field(default_factory=list)
     doc_filter: list[str] | None = None
     filter_source: str = "none"      # none | given | guessed
@@ -141,11 +166,14 @@ class RAGPipeline:
         text = self.llm.chat(messages, max_new_tokens=self.max_new_tokens, temperature=self.temperature).strip()
         cites = extract_citations(text)
         valid = [n for n in cites if 1 <= n <= len(hits)]
+        calc = calculation(text)
         return Answer(
             question=question,
             text=text,
             abstained=is_abstention(text),
             final=final_answer(text),
+            calculation=calc[0],
+            computed=calc[1],
             citations=valid,
             invalid_citations=[n for n in cites if n not in valid],
             sources=[{"n": i, "chunk_id": h.chunk.id, "doc_id": h.chunk.doc_id, "page": h.chunk.page, "title": h.chunk.title,
