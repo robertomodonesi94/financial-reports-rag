@@ -12,6 +12,11 @@ from ..rag import is_abstention
 from .metrics import citation_precision, doc_hit, number_match, page_hit, summarize, token_f1
 
 
+def plain_number(value: float) -> str:
+    """No scientific notation: '8.4e+09' would not be read as 8,400,000,000 by number_match."""
+    return f"{value:.6f}".rstrip("0").rstrip(".")
+
+
 def _score_common(ex: dict, text: str, abstained: bool) -> dict:
     gold = ex.get("answer", "")
     nm = number_match(text, gold) if gold else None   # None when the gold answer has no number
@@ -44,7 +49,7 @@ def summarize_retrieval(rows: list[dict]) -> dict:
 
 def run_rag(ex: dict, rag, scope: str = "shared") -> dict:
     a = rag.ask(ex["question"], doc_ids=ex["doc_ids"] if scope == "per_doc" and ex["doc_ids"] else None)
-    scored = f"{a.computed:.6g}" if a.computed is not None else (a.final or a.text)   # the code's arithmetic, not the model's
+    scored = plain_number(a.computed) if a.computed is not None else (a.final or a.text)   # the code's arithmetic, not the model's
     row = _score_common(ex, scored, a.abstained)              # score the conclusion, not numbers met along the way
     row["full_answer"], row["model_final"], row["calculation"] = a.text, a.final, a.calculation
     if a.computed is not None and a.final and ex.get("answer"):

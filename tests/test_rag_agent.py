@@ -150,3 +150,10 @@ def test_rag_scores_the_computed_value_not_the_models_arithmetic(pipeline):
     assert res["summary"]["wrong_answer_rate"] == 0.0
     pipeline.llm = FakeLLM(fn=lambda m: "Capex [1].\nFinal answer: 21.3%")
     assert evaluate(gold, pipeline, "rag")["summary"]["wrong_answer_rate"] == 1.0  # answered, and wrong
+
+
+def test_computed_values_are_written_without_scientific_notation():
+    from finrag.eval.metrics import number_match
+    from finrag.eval.run import plain_number
+    assert plain_number(8.4e9) == "8400000000" and plain_number(30.79634) == "30.79634" and plain_number(-0.5) == "-0.5"
+    assert number_match(plain_number(4_200_000_000 + 4_200_000_000), "Total = $8,400,000,000.")   # real case: PepsiCo credit lines
