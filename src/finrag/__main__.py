@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
 from . import financebench as fb
 from .config import Config
@@ -44,6 +45,7 @@ def main(argv: list[str] | None = None) -> None:
 
     m = sub.add_parser("make-gold", help="turn the FinanceBench questions on the indexed reports into data/eval/gold.jsonl")
     m.add_argument("--out", default="data/eval/gold.jsonl")
+    m.add_argument("--unanswerable", default="configs/unanswerable.jsonl", help="your hand-written questions, appended to the gold set")
 
     g = sub.add_parser("eval-generate", help="draft extra questions from random chunks (you must review them)")
     g.add_argument("--n", type=int, default=20)
@@ -76,9 +78,15 @@ def main(argv: list[str] | None = None) -> None:
         questions = fb.read_jsonl(fb.download_benchmark(cfg.benchmark_dir)["questions"])
         indexed = {p.stem for p in cfg.pdf_dir.glob("*.pdf")}
         rows = fb.to_gold(questions, keep_docs=indexed)
+        n_fb = len(rows)
+        mine = Path(args.unanswerable)
+        if mine.exists():
+            own = [json.loads(line) for line in mine.read_text(encoding="utf-8").splitlines() if line.strip()]
+            rows += own
+            pending = sum(1 for r in own if not r.get("reviewed", True))
+            print(f"+ {len(own)} questions from {mine}" + (f" ({pending} not reviewed yet: skipped by the evaluation)" if pending else ""))
         save_jsonl(rows, args.out)
-        print(f"{len(rows)}/{len(questions)} FinanceBench questions have their reports indexed -> {args.out}. "
-              "Add your unanswerable questions to the same file.")
+        print(f"{n_fb}/{len(questions)} FinanceBench questions have their reports indexed -> {args.out}.")
     elif args.cmd == "eval-generate":
         pipe = load_pipeline(cfg)
         rows = propose_questions(pipe.index.chunks, pipe.llm, n=args.n)

@@ -103,3 +103,25 @@ def test_ingest_builds_index_and_skips_broken_pdfs(tmp_path):
 def test_ingest_requires_pdfs(tmp_path):
     with pytest.raises(ValueError):
         pipeline.ingest(Config(data_dir=str(tmp_path)))
+
+
+def test_unanswerable_questions_file_is_valid_and_appended_by_make_gold(tmp_path, monkeypatch):
+    from pathlib import Path
+    from finrag.__main__ import main
+    from finrag.eval.dataset import load_dataset, validate
+    own = [json.loads(line) for line in Path("configs/unanswerable.jsonl").read_text().splitlines() if line.strip()]
+    assert len(own) >= 8 and all(r["type"] == "unanswerable" and r["answer"] == "" for r in own)
+    for r in own:
+        validate(r)
+    monkeypatch.setattr(fb, "download_benchmark", lambda dest: {"questions": tmp_path / "q.jsonl"})
+    (tmp_path / "q.jsonl").write_text("\n".join(json.dumps(q) for q in QUESTIONS))
+    cfg = tmp_path / "c.yaml"
+    cfg.write_text(f"data_dir: {tmp_path}/data\n")
+    (tmp_path / "data" / "pdf").mkdir(parents=True)
+    (tmp_path / "data" / "pdf" / "ACME_2022_10K.pdf").write_bytes(b"%PDF")
+    mine = tmp_path / "mine.jsonl"
+    mine.write_text(json.dumps({**own[0], "reviewed": True}) + "\n" + json.dumps({**own[1], "reviewed": False}) + "\n")
+    out = tmp_path / "gold.jsonl"
+    main(["--config", str(cfg), "make-gold", "--out", str(out), "--unanswerable", str(mine)])
+    rows = load_dataset(out)                        # reviewed only
+    assert [r["id"] for r in rows] == ["fb1", "fb2", own[0]["id"]]

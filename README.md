@@ -58,7 +58,7 @@ The default model is a 7B instruct model loaded in 4 bit (it fits a free Colab T
 
 ```bash
 pip install -e ".[api,dev]"
-pytest                      # 68 tests: retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
+pytest                      # 70 tests: retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
 ```
 
 Set `embedder: hashing` and `llm_backend: fake` to exercise the whole pipeline offline.
@@ -74,7 +74,7 @@ The gold set is a JSONL file (`eval/dataset.py` documents the format):
  "doc_ids": ["BOEING_2022_10K"], "type": "unanswerable", "source": "mine"}
 ```
 
-`make-gold` converts the FinanceBench questions; the unanswerable questions are written by hand.
+`make-gold` converts the FinanceBench questions and appends the hand-written unanswerable questions of `configs/unanswerable.jsonl` (each one checked against the report text; `why` says why it cannot be answered, and some contain near-miss words on purpose, e.g. 'Brazil' appears in Amazon's report only as a website).
 `eval-generate` drafts extra questions from random chunks: **every draft must be reviewed and corrected by hand** (`reviewed: true`).
 
 ```bash
