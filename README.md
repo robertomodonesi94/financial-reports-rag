@@ -153,10 +153,10 @@ not completed (free Colab session limits), so answer quality is reported on the 
 2. *Tables lost their structure.* Amcor's balance sheet was retrieved, yet the model answered that it had no receivables: plain extraction
    returns one cell per line ("Trade receivables, net" / "1,615.9" / "1,864.3") and chunking removed line breaks. Rows are now rebuilt from
    word positions and each chunk repeats the statement title and column years.
-3. *Right figures, wrong arithmetic.* Amazon revenue growth 66.1% instead of 30.8% from the right figures. The model now writes the
-   formula and the code computes it. The model writes an evaluable formula only in a few answers, so the measured gain is small (+1 question).
-4. *Fewer abstentions are not progress by themselves.* Asking for a `Final answer` halved the abstentions (0.40 → 0.20) but the extra
-   answers were mostly wrong: confidently wrong answers are now measured separately (`wrong_answer_rate`).
+3. *Wrong arithmetic.* Amazon's FY2017 revenue growth was answered as 66.1%, then as 32.6% with the right figures (177,866 and 135,987)
+   in the formula; the correct value is 30.8%. The model now writes the formula and the code computes it. The model writes an evaluable formula only in a few answers, so the measured gain is small (+1 question).
+4. *Fewer abstentions are not progress by themselves.* The table fix and the `Final answer` format, introduced together, halved the
+   abstentions (0.40 → 0.20) but the extra answers were mostly wrong: confidently wrong answers are now measured separately (`wrong_answer_rate`).
 5. *The benchmark can be imprecise.* For "As of Q2 2023, is Pfizer spinning off any large business segment?" the gold answer is
    "Upjohn"; page 41 of the 10-Q only reports the remaining costs of a separation completed in 2020.
 
