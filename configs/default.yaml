@@ -6,8 +6,10 @@ chunk_words: 220
 overlap_words: 40
 
 embedder: sentence-transformers/all-MiniLM-L6-v2   # "hashing" = no download, lexical baseline
-top_k: 5
+top_k: 10
 hybrid: true
+query_rewrite: glossary                           # filing vocabulary added to the query
+auto_filter: true                                  # search the reports of the company/years named in the question
 
 llm_backend: hf                                    # hf | openai_compat | fake
 llm_model: mistralai/Mistral-7B-Instruct-v0.3      # or Qwen/Qwen2.5-7B-Instruct (check the licence)

@@ -1,8 +1,11 @@
 # Configuration for the API image: no GPU, the LLM runs in a separate OpenAI-compatible server.
 data_dir: data
 embedder: hashing            # must match the embedder used to build data/index
-top_k: 5
+top_k: 10
 hybrid: true
+query_rewrite: glossary
+auto_filter: true
+max_context_chars: 10000
 
 llm_backend: openai_compat
 llm_base_url: http://host.docker.internal:8000/v1

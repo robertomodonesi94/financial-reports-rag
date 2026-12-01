@@ -12,19 +12,22 @@ from .eval.generate import propose_questions
 from .eval.run import compare, to_markdown
 from .pipeline import fetch, ingest, load_pipeline
 
+# Every variant spells out all the retrieval settings, so the comparison does not depend on configs/default.yaml.
+_BASE = {"hybrid": True, "top_k": 5, "query_rewrite": "none", "auto_filter": False}
+_BEST = {"hybrid": True, "top_k": 10, "query_rewrite": "glossary", "auto_filter": True}
 VARIANTS = {
     # baseline and single changes (compare each one with "hybrid, shared")
-    "dense, shared": {"hybrid": False},
-    "hybrid, shared": {"hybrid": True},
-    "hybrid, shared, k=10": {"top_k": 10},
-    "hybrid, shared, glossary": {"query_rewrite": "glossary"},
-    "hybrid, shared, llm rewrite": {"query_rewrite": "llm"},
-    "hybrid, auto filter": {"auto_filter": True},
-    # everything together
-    "hybrid, auto filter, glossary, k=10": {"auto_filter": True, "query_rewrite": "glossary", "top_k": 10},
+    "dense, shared": {**_BASE, "hybrid": False},
+    "hybrid, shared": dict(_BASE),
+    "hybrid, shared, k=10": {**_BASE, "top_k": 10},
+    "hybrid, shared, glossary": {**_BASE, "query_rewrite": "glossary"},
+    "hybrid, shared, llm rewrite": {**_BASE, "query_rewrite": "llm"},
+    "hybrid, auto filter": {**_BASE, "auto_filter": True},
+    # everything together (the configuration in configs/default.yaml)
+    "hybrid, auto filter, glossary, k=10": dict(_BEST),
     # upper bound: the right report is given (not available in real use)
-    "hybrid, per_doc": {"scope": "per_doc"},
-    "hybrid, per_doc, glossary, k=10": {"scope": "per_doc", "query_rewrite": "glossary", "top_k": 10},
+    "hybrid, per_doc": {**_BASE, "scope": "per_doc"},
+    "hybrid, per_doc, glossary, k=10": {**_BEST, "auto_filter": False, "scope": "per_doc"},
 }
 
 

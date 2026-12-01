@@ -9,8 +9,8 @@ Evaluation uses the open sample of **FinanceBench** (150 questions written and c
 evidence page for each answer; [Islam et al., 2023](https://arxiv.org/abs/2311.11944)), plus unanswerable questions written by hand.
 Questions need information extraction from long PDFs, tables and numerical reasoning: a hard, realistic test for a small model.
 
-> **Status:** the code and the test suite are complete. Numbers in the *Results* section are filled in only after running
-> the evaluation (see below). Nothing in this README is a measured result unless it is in that table.
+> **Status (December 2026):** finished as a portfolio project. Results below are measured; the agent is experimental and does not
+> work well yet. CI runs the 70 tests on every push.
 
 ## What is in it
 
@@ -104,14 +104,67 @@ Metrics (cheap and transparent; read the answers too):
 
 ### Results
 
-_To be filled in after running the evaluation. Report the number of questions, the model, the embedder, the chunk size and the date.
-Include at least: dense vs hybrid, shared vs per-document search, and a failure analysis with three real examples._
+Setup: Mistral-7B-Instruct-v0.3 in 4 bit (nf4) on a free Colab T4, embeddings `all-MiniLM-L6-v2`, chunks of 220 words with 40 of overlap,
+84 reports, 37,634 chunks. The 150 FinanceBench questions are split into a **development set** (40 questions read while building the
+system, used for every choice) and a **test set** (the other 110 + 8 hand-written unanswerable questions, used once).
+`page_hit` counts the gold evidence page among the chunks; the same figure can appear on other pages, so it is a strict measure.
 
-| variant | doc_hit | page_hit | number_match | citation_precision | false_abstention | abstention_accuracy |
-|---|---|---|---|---|---|---|
-| dense, shared | | | | | | |
-| hybrid, shared | | | | | | |
-| hybrid, per_doc | | | | | | |
+**Retrieval, test set (110 questions never used for tuning, December 2026)**
+
+| variant | doc_hit | page_hit |
+|---|---|---|
+| hybrid, all reports, k=5 (baseline) | 0.66 | 0.23 |
+| **company/year filter + glossary + k=10** | **0.99** | **0.64** |
+| right report given by hand, k=5 (oracle for the filter) | 1.00 | 0.47 |
+
+The report filter fires on 98% of the questions and picks the right report 99% of the time. On the development set the same change
+went from 0.25 to 0.68: the gain carries over to unseen questions.
+
+**What each change is worth (retrieval, development set, 40 questions, plain PDF text)**
+
+| variant | doc_hit | page_hit |
+|---|---|---|
+| dense, all reports | 0.70 | 0.28 |
+| hybrid (dense + BM25), all reports | 0.70 | 0.25 |
+| + k=10 | 0.82 | 0.35 |
+| + glossary | 0.70 | 0.30 |
+| + LLM query rewrite | 0.62 | 0.28 |
+| + company/year filter | 0.93 | 0.40 |
+| filter + glossary + k=10 | 0.97 | 0.68 |
+
+The filter is the single most useful change; the changes are worth more together (+43 points) than one by one (+30), because filing
+vocabulary helps once the wrong companies are out. The LLM rewrite is slower and worse at finding the report: dropped. Hybrid search does
+not beat dense search with this embedder.
+
+**Answers, development set (40 questions, 34 with a figure)**
+
+| variant | right figure | wrong answers among those given | citation precision | false abstention |
+|---|---|---|---|---|
+| baseline | 3/34 (0.09) | 0.88 | 0.56 | 0.50 |
+| filter + glossary + k=10, table rows, `Final answer`, calculator | **12/34 (0.35)** | 0.57 | 0.79 | 0.20 |
+
+With 34 questions one answer is worth 3 points: differences below ~6-9 points are noise. The answer evaluation on the test set was
+not completed (free Colab session limits), so answer quality is reported on the development set only.
+
+**Error analysis (real cases)**
+
+1. *Vocabulary mismatch.* "What is 3M's FY2018 capital expenditure?": the cash-flow statement prints "Purchases of property, plant and
+   equipment (1,577)". BM25 ranked that page 251st with the short question. Fixed with the glossary and the report filter.
+2. *Tables lost their structure.* Amcor's balance sheet was retrieved, yet the model answered that it had no receivables: plain extraction
+   returns one cell per line ("Trade receivables, net" / "1,615.9" / "1,864.3") and chunking removed line breaks. Rows are now rebuilt from
+   word positions and each chunk repeats the statement title and column years.
+3. *Right figures, wrong arithmetic.* Amazon revenue growth 66.1% instead of 30.8% from the right figures. The model now writes the
+   formula and the code computes it. The model writes an evaluable formula only in a few answers, so the measured gain is small (+1 question).
+4. *Fewer abstentions are not progress by themselves.* Asking for a `Final answer` halved the abstentions (0.40 → 0.20) but the extra
+   answers were mostly wrong: confidently wrong answers are now measured separately (`wrong_answer_rate`).
+5. *The benchmark can be imprecise.* For "As of Q2 2023, is Pfizer spinning off any large business segment?" the gold answer is
+   "Upjohn"; page 41 of the 10-Q only reports the remaining costs of a separation completed in 2020.
+
+Bugs found by reading answers rather than metrics: outflows in parentheses were parsed as negative numbers, citation markers `[1]` were
+read as figures, and computed values in scientific notation (`8.4e+09`) were not matched. Each one now has a test.
+
+**Not working yet:** the tool-using agent (0/20 right figures on the development set: it loops on `list_documents` and ignores the
+report it is given). It is kept in the code as a starting point.
 
 ## API and Docker
 
@@ -121,7 +174,7 @@ curl -s localhost:8080/ask -H 'content-type: application/json' \
   -d '{"question": "What was the FY2018 capital expenditure?", "doc_ids": ["3M_2018_10K"]}'
 ```
 
-The image does not need a GPU: with `llm_backend: openai_compat` it calls an external LLM server (vLLM, Ollama, llama.cpp...).
+The Dockerfile has not been built yet (no Docker daemon was available while writing it). The image does not need a GPU: with `llm_backend: openai_compat` it calls an external LLM server (vLLM, Ollama, llama.cpp...).
 
 ```bash
 docker build -t finrag .
