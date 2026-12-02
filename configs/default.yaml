@@ -17,4 +17,4 @@ max_new_tokens: 400
 max_context_chars: 10000                           # sources given to the model (~3-4k tokens, fits a T4)
 temperature: 0.0
 
-agent_max_steps: 5
+agent_max_steps: 6

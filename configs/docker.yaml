@@ -12,4 +12,4 @@ llm_base_url: http://host.docker.internal:8000/v1
 llm_model: mistralai/Mistral-7B-Instruct-v0.3
 max_new_tokens: 400
 temperature: 0.0
-agent_max_steps: 5
+agent_max_steps: 6

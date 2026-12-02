@@ -157,3 +157,59 @@ def test_computed_values_are_written_without_scientific_notation():
     from finrag.eval.run import plain_number
     assert plain_number(8.4e9) == "8400000000" and plain_number(30.79634) == "30.79634" and plain_number(-0.5) == "-0.5"
     assert number_match(plain_number(4_200_000_000 + 4_200_000_000), "Total = $8,400,000,000.")   # real case: PepsiCo credit lines
+
+
+def _roles_alternate(messages):
+    roles = [m["role"] for m in messages if m["role"] != "system"]
+    return all(a != b for a, b in zip(roles, roles[1:])) and roles[0] == "user"
+
+
+def test_agent_blocks_repeated_calls_and_forces_the_last_turn(retriever, docs):
+    calls = []
+
+    def llm_fn(messages):
+        calls.append([dict(m) for m in messages])
+        if len(calls) <= 3:
+            return '{"tool": "list_documents", "args": {"company": "ACME"}}'     # the loop seen on Colab
+        return '{"final": "USD 1,577 million in FY2022.", "sources": ["ACME_2022_10K"]}'
+
+    agent = Agent(FakeLLM(fn=llm_fn), ToolBox(retriever, docs), max_steps=5)
+    res = agent.run("What was ACME's FY2022 capex?")
+    kinds = [s["type"] for s in res.steps]
+    assert kinds == ["tool", "repeat", "repeat", "final"] and res.finished
+    assert "already called list_documents" in calls[2][-1]["content"]
+    assert all(_roles_alternate(c) for c in calls)
+
+
+def test_agent_tells_the_model_when_the_next_turn_is_the_last(retriever, docs):
+    seen = []
+
+    def llm_fn(messages):
+        seen.append(messages[-1]["content"])
+        return '{"tool": "calculate", "args": {"expression": "%d + 1"}}' % len(seen)
+
+    res = Agent(FakeLLM(fn=llm_fn), ToolBox(retriever, docs), max_steps=3).run("anything")
+    assert not res.finished and len(res.steps) == 3
+    assert "LAST turn" in seen[2] and "LAST turn" not in seen[1]
+
+
+def test_agent_searches_inside_the_given_report(retriever, docs):
+    tb = ToolBox(retriever, docs, glossary=True)
+    llm = FakeLLM(responses=['{"tool": "search_corpus", "args": {"query": "capital expenditure"}}',
+                             '{"final": "USD 1,577 million.", "sources": ["ACME_2022_10K"]}'])
+    agent = Agent(llm, tb, max_steps=4)
+    res = agent.run("What was the FY2022 capex?", doc_ids=["BETA_2023_10K"])
+    preview = res.steps[0]["result_preview"]
+    assert "BETA_2023_10K" in preview and "ACME_2022_10K" not in preview      # restricted to the given report
+    assert "(The relevant report: BETA_2023_10K.)" in llm.calls[0][1]["content"]
+    assert tb.scope is None                                                   # reset after the run
+    assert res.unsupported_ids == ["ACME_2022_10K"]                            # cited a report it never saw
+
+
+def test_agent_auto_filter_and_prompt_examples(retriever, docs):
+    tb = ToolBox(retriever, docs)
+    llm = FakeLLM(responses=['{"tool": "search_corpus", "args": {"query": "revenue"}}', '{"final": "x", "sources": []}'])
+    res = Agent(llm, tb, max_steps=3, auto_filter=True).run("What was Beta's revenue in fiscal 2023?")
+    assert "BETA_2023_10K" in res.steps[0]["result_preview"] and "ACME" not in res.steps[0]["result_preview"]
+    system = llm.calls[0][0]["content"]
+    assert "Example 1" in system and "do NOT call list_documents" in system and "at most 3 turns" in system

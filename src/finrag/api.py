@@ -32,8 +32,7 @@ def create_app(pipeline: Pipeline) -> FastAPI:
         try:
             if req.mode == "rag":
                 return {"mode": "rag", **pipeline.rag().ask(req.question, doc_ids=req.doc_ids).to_dict()}
-            q = req.question + (f"\n(The relevant report: {', '.join(req.doc_ids)}.)" if req.doc_ids else "")
-            return {"mode": "agent", **pipeline.agent().run(q).to_dict()}
+            return {"mode": "agent", **pipeline.agent().run(req.question, doc_ids=req.doc_ids).to_dict()}
         except Exception as e:  # surface backend failures as a clean 502
             raise HTTPException(status_code=502, detail=f"{type(e).__name__}: {e}") from e
 

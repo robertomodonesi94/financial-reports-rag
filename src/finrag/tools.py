@@ -4,6 +4,7 @@ from __future__ import annotations
 import ast
 import operator
 
+from .query import expand_glossary
 from .retrieve import Retriever
 
 _BINOPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
@@ -45,16 +46,21 @@ def safe_eval(expression: str) -> float:
 
 
 class ToolBox:
-    def __init__(self, retriever: Retriever, docs: dict[str, dict]):
+    """scope: reports that search_corpus is restricted to when the call gives no doc_id (set per question by the agent).
+    glossary: search with the question and with its filing-vocabulary expansion, as the RAG pipeline does."""
+
+    def __init__(self, retriever: Retriever, docs: dict[str, dict], glossary: bool = False, snippet_chars: int = 900):
         self.retriever, self.docs = retriever, docs
+        self.glossary, self.snippet_chars = glossary, snippet_chars
+        self.scope: list[str] | None = None
 
     def specs(self) -> list[dict]:
         return [
             {"name": "list_documents", "description": "List the indexed reports (id, company, type, period). Optional filter by company.",
              "args": {"company": "string, optional"}},
-            {"name": "search_corpus", "description": "Search the report chunks. Returns document ids, pages and snippets. "
-             "Pass doc_id to search inside one report.",
-             "args": {"query": "string", "doc_id": "string, optional", "k": "integer, optional (default 3, max 8)"}},
+            {"name": "search_corpus", "description": "Search the report chunks (tables come row by row). Returns document ids, pages "
+             "and snippets. Searches the relevant report when one is given; pass doc_id to search another report.",
+             "args": {"query": "string", "doc_id": "string, optional", "k": "integer, optional (default 4, max 8)"}},
             {"name": "get_document_info", "description": "Metadata of one report: company, type, period, sector, pages.",
              "args": {"doc_id": "string"}},
             {"name": "calculate", "description": "Evaluate an arithmetic expression, e.g. a ratio or a growth rate: (1577-1373)/1373*100.",
@@ -73,10 +79,15 @@ class ToolBox:
             query = str(args.get("query", "")).strip()
             if not query:
                 raise ToolError("search_corpus needs a non-empty 'query'")
-            k = max(1, min(int(args.get("k", 3)), 8))
-            doc_ids = [self._doc(args)] if args.get("doc_id") else None
+            k = max(1, min(int(args.get("k", 4)), 8))
+            doc_ids = [self._doc(args)] if args.get("doc_id") else self.scope
+            queries = [query]
+            if self.glossary:
+                extra = expand_glossary(query)
+                if extra:
+                    queries.append(query + " " + extra)
             return [{"doc_id": h.chunk.doc_id, "page": h.chunk.page + 1, "title": h.chunk.title, "chunk_id": h.chunk.id,
-                     "snippet": h.chunk.text[:600]} for h in self.retriever.search(query, k, doc_ids=doc_ids)]
+                     "snippet": h.chunk.text[:self.snippet_chars]} for h in self.retriever.search_multi(queries, k, doc_ids=doc_ids)]
         if name == "get_document_info":
             doc_id = self._doc(args)
             d = self.docs[doc_id]

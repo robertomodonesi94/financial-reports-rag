@@ -66,16 +66,16 @@ def run_rag(ex: dict, rag, scope: str = "shared") -> dict:
 
 
 def run_agent(ex: dict, agent, scope: str = "shared") -> dict:
-    question = ex["question"]
-    if scope == "per_doc" and ex["doc_ids"]:
-        question += f"\n(The relevant report: {', '.join(ex['doc_ids'])}.)"
-    r = agent.run(question)
+    r = agent.run(ex["question"], doc_ids=ex["doc_ids"] if scope == "per_doc" and ex["doc_ids"] else None)
     row = _score_common(ex, r.answer, (not r.finished) or is_abstention(r.answer))
     if ex["type"] != "unanswerable":
         row["citation_precision"] = citation_precision(r.cited_ids, ex["doc_ids"])
     row["invalid_citations"] = r.unsupported_ids
     row["steps"] = len(r.steps)
     row["invalid_steps"] = sum(1 for s in r.steps if s["type"] == "invalid")
+    row["repeated_calls"] = sum(1 for s in r.steps if s["type"] == "repeat")
+    row["tools_used"] = [s["tool"] for s in r.steps if s["type"] == "tool"]
+    row["full_answer"] = r.answer
     return row
 
 

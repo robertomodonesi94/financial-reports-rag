@@ -74,8 +74,7 @@ def main(argv: list[str] | None = None) -> None:
         if args.mode == "rag":
             res = pipe.rag().ask(args.question, doc_ids=args.doc).to_dict()
         else:
-            q = args.question + (f"\n(The relevant report: {', '.join(args.doc)}.)" if args.doc else "")
-            res = pipe.agent().run(q).to_dict()
+            res = pipe.agent().run(args.question, doc_ids=args.doc).to_dict()
         print(json.dumps(res, indent=2, ensure_ascii=False))
     elif args.cmd == "make-gold":
         questions = fb.read_jsonl(fb.download_benchmark(cfg.benchmark_dir)["questions"])

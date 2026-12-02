@@ -95,7 +95,8 @@ class Pipeline:
 
     def agent(self, **overrides) -> Agent:
         cfg = replace(self.cfg, **overrides) if overrides else self.cfg
-        return Agent(self.llm, ToolBox(self.retriever(**overrides), self.docs), cfg.agent_max_steps, cfg.max_new_tokens, cfg.temperature)
+        toolbox = ToolBox(self.retriever(**overrides), self.docs, glossary=cfg.query_rewrite == "glossary")
+        return Agent(self.llm, toolbox, cfg.agent_max_steps, cfg.max_new_tokens, cfg.temperature, auto_filter=cfg.auto_filter)
 
 
 def load_pipeline(cfg: Config, llm: LLM | None = None) -> Pipeline:

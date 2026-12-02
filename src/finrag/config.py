@@ -30,7 +30,7 @@ class Config:
     max_context_chars: int = 10000  # text of the sources given to the model (~3-4k tokens: fits a T4 with a 7B model in 4 bit)
     temperature: float = 0.0
     # agent
-    agent_max_steps: int = 5
+    agent_max_steps: int = 6
 
     @property
     def pdf_dir(self) -> Path:

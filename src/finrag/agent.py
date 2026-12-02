@@ -6,6 +6,7 @@ import re
 from dataclasses import asdict, dataclass, field
 
 from .llm import ABSTAIN_TEXT, LLM, Message
+from .query import guess_docs
 from .tools import ToolBox, ToolError
 
 # FinanceBench document ids look like 3M_2018_10K, AMCOR_2023Q2_10Q, PEPSICO_2023_8K_dated-2023-05-30
@@ -15,11 +16,35 @@ SYSTEM_PROMPT = """You are a financial analyst assistant answering questions abo
 Reply with exactly ONE JSON object per turn, nothing else:
   {{"tool": "<tool name>", "args": {{...}}}}                   to call a tool
   {{"final": "<answer>", "sources": ["<doc id>", ...]}}        when you are done
-Rules: find the right report first (list_documents), then search inside it; use calculate for every ratio, sum or growth rate;
-give figures with unit and period; cite only doc ids that appeared in tool results; keep the answer short;
-if the documents do not contain the answer, use the final answer "{abstain}".
+Rules:
+1. When the relevant report is given, search_corpus already searches inside it: do NOT call list_documents.
+2. Search with the line-item names that financial statements print (e.g. "purchases of property, plant and equipment" for capex,
+   "cost of sales" for COGS, "net cash provided by operating activities" for operating cash flow).
+3. Never repeat a tool call with the same arguments: change the query instead.
+4. For every ratio, growth rate, sum or average, call calculate with the figures you found; do not compute in your head.
+5. You have at most {max_steps} turns. Give figures with unit and period, cite only doc ids that appeared in tool results.
+6. If the documents do not contain the answer, use the final answer "{abstain}".
 Tools:
 {tools}"""
+
+# Two worked examples (few-shot): small models follow the JSON protocol much better with them.
+EXAMPLES = """
+Example 1
+Question: What is ACME's FY2022 capital expenditure in USD millions? (The relevant report: ACME_2022_10K.)
+{"tool": "search_corpus", "args": {"query": "cash flow statement purchases of property, plant and equipment 2022"}}
+Observation: [{"doc_id": "ACME_2022_10K", "page": 60, "snippet": "[Consolidated Statement of Cash Flows | 2022 2021]\nPurchases of property, plant and equipment (1,577) (1,373)"}]
+{"final": "USD 1,577 million in FY2022.", "sources": ["ACME_2022_10K"]}
+
+Example 2
+Question: By how much did ACME's net sales change from FY2021 to FY2022, in percent? (The relevant report: ACME_2022_10K.)
+{"tool": "search_corpus", "args": {"query": "consolidated statement of income net sales 2022 2021"}}
+Observation: [{"doc_id": "ACME_2022_10K", "page": 45, "snippet": "[Consolidated Statement of Income | 2022 2021]\nNet sales 34,229 35,355"}]
+{"tool": "calculate", "args": {"expression": "(34229 - 35355) / 35355 * 100"}}
+Observation: {"result": -3.18}
+{"final": "Net sales fell by about 3.2% (USD 34,229 million in FY2022 vs 35,355 million in FY2021).", "sources": ["ACME_2022_10K"]}
+"""
+
+LAST_TURN = 'This is your LAST turn: reply now with {"final": ..., "sources": [...]} using what you found, or the abstention sentence.'
 
 
 def extract_json(text: str) -> dict | None:
@@ -79,37 +104,61 @@ def _collect_ids(obj: object, out: set[str]) -> None:
 
 
 class Agent:
-    def __init__(self, llm: LLM, toolbox: ToolBox, max_steps: int = 4, max_new_tokens: int = 400, temperature: float = 0.0):
+    """doc_ids (per question) restricts search_corpus to the given reports; with auto_filter and no doc_ids the reports are guessed
+    from the company and years named in the question, as in the RAG pipeline."""
+
+    def __init__(self, llm: LLM, toolbox: ToolBox, max_steps: int = 6, max_new_tokens: int = 400, temperature: float = 0.0,
+                 auto_filter: bool = False):
         self.llm, self.toolbox = llm, toolbox
         self.max_steps, self.max_new_tokens, self.temperature = max_steps, max_new_tokens, temperature
+        self.auto_filter = auto_filter
 
     def _system(self) -> str:
         tools = "\n".join(f"- {t['name']}({json.dumps(t['args'])}): {t['description']}" for t in self.toolbox.specs())
-        return SYSTEM_PROMPT.format(abstain=ABSTAIN_TEXT, tools=tools)
+        return SYSTEM_PROMPT.format(abstain=ABSTAIN_TEXT, tools=tools, max_steps=self.max_steps) + "\n" + EXAMPLES
 
-    def run(self, question: str) -> AgentResult:
-        messages: list[Message] = [{"role": "system", "content": self._system()}, {"role": "user", "content": question}]
+    def run(self, question: str, doc_ids: list[str] | None = None) -> AgentResult:
+        if not doc_ids and self.auto_filter:
+            doc_ids = guess_docs(question, self.toolbox.docs)
+        self.toolbox.scope = list(doc_ids) if doc_ids else None
+        user = question + (f"\n(The relevant report: {', '.join(doc_ids)}.)" if doc_ids else "")
+        messages: list[Message] = [{"role": "system", "content": self._system()}, {"role": "user", "content": user}]
         steps: list[dict] = []
-        seen: set[str] = set()
-        for _ in range(self.max_steps):
-            out = self.llm.chat(messages, max_new_tokens=self.max_new_tokens, temperature=self.temperature)
-            data = extract_json(out)
-            messages.append({"role": "assistant", "content": out})
-            if data is None or not ("final" in data or "tool" in data):
-                steps.append({"type": "invalid", "output": out[:300]})
-                messages.append({"role": "user", "content": 'Invalid reply. Answer with ONE JSON object: a tool call or {"final": ..., "sources": [...]}.'})
-                continue
-            if "final" in data:
-                answer = str(data["final"]).strip()
-                cited = {str(s) for s in data.get("sources", []) if isinstance(s, (str, int))} | set(_DOC_ID.findall(answer))
-                steps.append({"type": "final", "answer": answer})
-                return AgentResult(question, answer, True, steps, sorted(cited), sorted(cited - seen))
-            name, args = str(data["tool"]), data.get("args") if isinstance(data.get("args"), dict) else {}
-            try:
-                result: object = self.toolbox.run(name, args)
-            except (ToolError, ValueError, TypeError) as e:
-                result = {"error": str(e)}
-            _collect_ids(result, seen)
-            steps.append({"type": "tool", "tool": name, "args": args, "result_preview": json.dumps(result)[:300]})
-            messages.append({"role": "user", "content": "Observation: " + json.dumps(result)[:3000]})
+        seen: set[str] = set(doc_ids or [])
+        called: set[str] = set()
+        try:
+            for turn in range(self.max_steps):
+                out = self.llm.chat(messages, max_new_tokens=self.max_new_tokens, temperature=self.temperature)
+                data = extract_json(out)
+                messages.append({"role": "assistant", "content": out})
+                last_next = turn + 1 == self.max_steps - 1      # the next turn is the last one: say so in this observation
+                tail = ("\n" + LAST_TURN) if last_next else ""
+                if data is None or not ("final" in data or "tool" in data):
+                    steps.append({"type": "invalid", "output": out[:300]})
+                    messages.append({"role": "user", "content": 'Invalid reply. Answer with ONE JSON object: a tool call or '
+                                                                '{"final": ..., "sources": [...]}.' + tail})
+                    continue
+                if "final" in data:
+                    answer = str(data["final"]).strip()
+                    cited = {str(s) for s in data.get("sources", []) if isinstance(s, (str, int))} | set(_DOC_ID.findall(answer))
+                    steps.append({"type": "final", "answer": answer})
+                    return AgentResult(question, answer, True, steps, sorted(cited), sorted(cited - seen))
+                name, args = str(data["tool"]), data.get("args") if isinstance(data.get("args"), dict) else {}
+                key = name + json.dumps(args, sort_keys=True)
+                if key in called:                                  # loops such as list_documents three times in a row
+                    steps.append({"type": "repeat", "tool": name, "args": args})
+                    messages.append({"role": "user", "content": f"Observation: you already called {name} with these arguments; "
+                                                                "the result is above. Search with a different query, calculate, "
+                                                                "or give the final answer." + tail})
+                    continue
+                called.add(key)
+                try:
+                    result: object = self.toolbox.run(name, args)
+                except (ToolError, ValueError, TypeError) as e:
+                    result = {"error": str(e)}
+                _collect_ids(result, seen)
+                steps.append({"type": "tool", "tool": name, "args": args, "result_preview": json.dumps(result)[:300]})
+                messages.append({"role": "user", "content": "Observation: " + json.dumps(result)[:4000] + tail})
+        finally:
+            self.toolbox.scope = None
         return AgentResult(question, ABSTAIN_TEXT, False, steps)
