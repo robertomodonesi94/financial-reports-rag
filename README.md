@@ -178,7 +178,7 @@ the JSON protocol and uses the calculator, Mistral loops. Qwen3-8B is therefore 
 **Not working well yet:** the tool-using agent. Its remaining errors are arithmetic: right figures read, then a different number
 reported (Lockheed: formula gives 0.447, answer says 1.5%), or calculator inputs that are not in the reports. Two checks were added
 for this: the calculator refuses figures that no search returned, and a final answer that does not report the last calculation
-(allowing for rounding and percent scaling) is sent back once. Results with these checks: to be measured.
+(allowing for rounding and percent scaling) is sent back once. With these checks the agent still gets 0.12 (17/20 answered, wrong_answer_rate 0.86): when it answers, it is usually wrong. Use the RAG pipeline; the agent is kept as an experiment.
 
 ## API and Docker
 
