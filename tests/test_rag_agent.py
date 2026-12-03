@@ -76,14 +76,15 @@ def test_agent_recovers_from_invalid_output_and_tool_errors(retriever, docs):
     agent = make_agent(retriever, docs, [
         "I think the answer is blue",
         json.dumps({"tool": "get_document_info", "args": {"doc_id": "NOPE_2020_10K"}}),
+        json.dumps({"tool": "search_corpus", "args": {"query": "Beta operating income revenue", "doc_id": "BETA_2023_10K"}}),
         json.dumps({"tool": "calculate", "args": {"expression": "1795 / 43452 * 100"}}),
         json.dumps({"final": "Operating margin is about 4.1%", "sources": []}),
     ])
     res = agent.run("Beta operating margin?")
     assert res.finished
-    assert [s["type"] for s in res.steps] == ["invalid", "tool", "tool", "final"]
+    assert [s["type"] for s in res.steps] == ["invalid", "tool", "tool", "tool", "final"]
     assert "unknown doc_id" in res.steps[1]["result_preview"]
-    assert "4.13" in res.steps[2]["result_preview"]
+    assert "4.13" in res.steps[3]["result_preview"]
 
 
 def test_agent_gives_up_after_max_steps(retriever, docs):
@@ -267,3 +268,36 @@ def test_agent_rejects_figures_that_are_in_no_tool_result(retriever, docs):
     assert [s["type"] for s in res.steps] == ["tool", "ungrounded", "final"] and res.answer.startswith("Gross margin was 22.4%")
     assert any("not in any tool result: 14.86, 1577, 1373" in m["content"] for m in llm.calls[-1])
     assert ungrounded_figures("See BETA_2023_10K, page 12.", []) == ["12"]           # doc ids ignored, other figures checked
+
+
+def test_same_figure_accepts_rounding_and_rescaling():
+    from finrag.agent import figures, same_figure
+    assert same_figure(0.4, 1, 0.00447) and same_figure(0.4, 1, 0.447)        # Lockheed: 0.4% for 0.447
+    assert same_figure(39.7, 1, 0.39728) and not same_figure(59.73, 2, 0.39728)
+    assert not same_figure(1.5, 1, 0.447)
+    assert figures("FY2022 ratio 1,577.5 for BETA_2023_10K") == [(1577.5, 1)]
+
+
+def test_calculate_refuses_figures_never_seen(retriever, docs):
+    agent = make_agent(retriever, docs, [
+        json.dumps({"tool": "calculate", "args": {"expression": "1577 / 1373"}}),          # invented inputs
+        json.dumps({"tool": "search_corpus", "args": {"query": "Beta operating income revenue", "doc_id": "BETA_2023_10K"}}),
+        json.dumps({"tool": "calculate", "args": {"expression": "(1795 / 43452) * 100"}}),  # 100 is a constant, allowed
+        json.dumps({"final": "Operating margin was 4.1% [BETA_2023_10K p.1]", "sources": []}),
+    ])
+    res = agent.run("Beta operating margin?")
+    assert "not in any search result" in res.steps[0]["result_preview"] and "1577" in res.steps[0]["result_preview"]
+    assert "4.13" in res.steps[2]["result_preview"] and res.finished and "4.1%" in res.answer
+
+
+def test_final_answer_must_report_the_last_calculation(retriever, docs):
+    agent = make_agent(retriever, docs, [
+        json.dumps({"tool": "search_corpus", "args": {"query": "Beta operating income revenue", "doc_id": "BETA_2023_10K"}}),
+        json.dumps({"tool": "calculate", "args": {"expression": "1795 / 43452"}}),
+        json.dumps({"final": "Operating margin was 22.4%", "sources": []}),     # a figure seen, but not the computed one
+        json.dumps({"final": "Operating margin was 4.1%", "sources": []}),      # 0.0413 shown as a rounded percentage
+    ])
+    res = agent.run("Beta operating margin?")
+    kinds = [s["type"] for s in res.steps]
+    assert "ignores_calculation" in kinds and res.finished and "4.1%" in res.answer
+    assert any("0.0413" in m["content"] for m in agent.llm.calls[-1] if m["role"] == "user")

@@ -163,7 +163,7 @@ def test_fold_system_and_config(tmp_path):
     y = tmp_path / "c.yaml"
     y.write_text("top_k: 7\nhybrid: false\n", encoding="utf-8")
     cfg = Config.load(y, top_k=9, llm_model=None)
-    assert cfg.top_k == 9 and cfg.hybrid is False and cfg.llm_model.startswith("mistralai")
+    assert cfg.top_k == 9 and cfg.hybrid is False and cfg.llm_model.startswith("Qwen/")
     y.write_text("nope: 1\n", encoding="utf-8")
     with pytest.raises(ValueError):
         Config.load(y)

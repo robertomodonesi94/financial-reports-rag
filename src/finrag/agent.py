@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, field
 
 from .llm import ABSTAIN_TEXT, LLM, GPUMemoryError, Message
 from .eval.metrics import numbers
+from .rag import is_abstention
 from .query import guess_docs
 from .tools import ToolBox, ToolError
 
@@ -125,15 +126,50 @@ def fit_messages(messages: list[Message], max_chars: int, keep_last: int = 2500)
         messages[obs[-1]]["content"] = c[:keep_last] + " ...[shortened]" + tail
 
 
-def ungrounded_figures(answer: str, observed: list[float], rel_tol: float = 0.01) -> list[str]:
-    """Figures of the answer (integers below 10 ignored) that match no observed figure, allowing x100 and x1000 rescaling."""
+_FIGURE = re.compile(r"(?<![\w.])\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.])\d+(?:\.\d+)?")
+_SCALES = (1, 100, 0.01, 1000, 0.001)
+_CONSTANTS = {12.0, 100.0, 365.0, 1000.0}          # months, percent, days, thousands: not figures to look up
+
+
+def figures(text: str) -> list[tuple[float, int]]:
+    """(value, decimals shown) of each figure; document ids and bare years are skipped."""
     out = []
-    for v in numbers(_DOC_ID.sub(" ", answer)):          # "BETA_2023_10K" is a document id, not a figure
-        v = abs(v)
-        if v < 10 and float(v).is_integer():
+    for m in _FIGURE.finditer(_DOC_ID.sub(" ", text)):
+        s = m.group(0).replace(",", "")
+        v = float(s)
+        if "." not in s and "," not in m.group(0) and 1990 <= v <= 2035:
             continue
-        ok = any(abs(v - o * s) <= rel_tol * max(abs(o * s), 1e-9) for o in observed for s in (1, 100, 0.01, 1000, 0.001))
-        if not ok:
+        out.append((v, len(s.split(".")[1]) if "." in s else 0))
+    return out
+
+
+def same_figure(value: float, decimals: int, ref: float, rel_tol: float = 0.01) -> bool:
+    """value (shown with `decimals` digits) is ref, possibly rescaled (x100, x1000) and rounded: 0.4% matches 0.00447 and 0.447."""
+    for s in _SCALES:
+        r = abs(ref * s)
+        if abs(value - r) <= max(rel_tol * max(r, 1e-9), 0.5 * 10 ** -decimals + 1e-12):
+            return True
+    return False
+
+
+def ungrounded_figures(answer: str, observed: list[float], rel_tol: float = 0.01) -> list[str]:
+    """Figures of the answer (integers below 10 ignored) that match no observed figure, allowing rescaling and rounding."""
+    out = []
+    for v, d in figures(answer):
+        if v < 10 and d == 0:
+            continue
+        if not any(same_figure(v, d, o, rel_tol) for o in observed):
+            out.append(f"{v:g}")
+    return out
+
+
+def ungrounded_inputs(expression: str, observed: list[float]) -> list[str]:
+    """Figures in a calculate expression that are in no observation (small integers and constants such as 100 are allowed)."""
+    out = []
+    for v, d in figures(expression):
+        if (v < 10 and d == 0) or v in _CONSTANTS:
+            continue
+        if not any(same_figure(v, d, o, 0.001) for o in observed):
             out.append(f"{v:g}")
     return out
 
@@ -171,7 +207,8 @@ class Agent:
         seen: set[str] = set(doc_ids or [])
         called: set[str] = set()
         observed: list[float] = []      # every figure seen in tool results, for the grounding check
-        rejected = False
+        calc_results: list[float] = []
+        rejections = 0
         try:
             for turn in range(self.max_steps):
                 out = self._chat(messages)
@@ -188,12 +225,21 @@ class Agent:
                 if "final" in data:
                     answer = str(data["final"]).strip()
                     missing = ungrounded_figures(answer, observed)
-                    if missing and not rejected and turn + 1 < self.max_steps:   # figures that come from nowhere (e.g. copied)
-                        rejected = True
-                        steps.append({"type": "ungrounded", "answer": answer, "figures": missing})
-                        messages.append({"role": "user", "content": "Your final answer contains figures that are not in any tool "
-                                         f"result: {', '.join(missing)}. Use only figures from the observations or from calculate, "
-                                         "answer the metric the question asks for, or give the abstention sentence." + tail})
+                    last = calc_results[-1] if calc_results else None
+                    ignores_calc = last is not None and not is_abstention(answer) and \
+                        not any(same_figure(v, d, last) for v, d in figures(answer))
+                    if (missing or ignores_calc) and rejections < 2 and turn + 1 < self.max_steps:
+                        rejections += 1
+                        if missing:                                # figures that come from nowhere (e.g. copied)
+                            steps.append({"type": "ungrounded", "answer": answer, "figures": missing})
+                            note = (f"Your final answer contains figures that are not in any tool result: {', '.join(missing)}. "
+                                    "Use only figures from the observations or from calculate, answer the metric the question "
+                                    "asks for, or give the abstention sentence.")
+                        else:                                      # e.g. Lockheed: formula right, then 1.5% instead of 0.447
+                            steps.append({"type": "ignores_calculation", "answer": answer, "calculation": last})
+                            note = (f"Your last calculate result was {last:.6g}. Your final answer must report this value "
+                                    "(as a percentage if the question asks for one), not a different number.")
+                        messages.append({"role": "user", "content": note + tail})
                         continue
                     cited = {str(s) for s in data.get("sources", []) if isinstance(s, (str, int))} | set(_DOC_ID.findall(answer))
                     steps.append({"type": "final", "answer": answer})
@@ -210,10 +256,17 @@ class Agent:
                                                                 "or give the final answer." + tail})
                     continue
                 called.add(key)
-                try:
-                    result: object = self.toolbox.run(name, args)
-                except (ToolError, ValueError, TypeError) as e:
-                    result = {"error": str(e)}
+                bad = ungrounded_inputs(str(args.get("expression", "")), observed) if name == "calculate" else []
+                if bad:                                            # e.g. Verizon: figures invented for the formula
+                    result: object = {"error": f"these figures are not in any search result: {', '.join(bad)}. "
+                                               "Search for them first, or use the figures from the observations."}
+                else:
+                    try:
+                        result = self.toolbox.run(name, args)
+                    except (ToolError, ValueError, TypeError) as e:
+                        result = {"error": str(e)}
+                if name == "calculate" and isinstance(result, dict) and "result" in result:
+                    calc_results.append(float(result["result"]))
                 _collect_ids(result, seen)
                 observed.extend(abs(x) for x in numbers(json.dumps(result)))
                 steps.append({"type": "tool", "tool": name, "args": args, "result_preview": json.dumps(result)[:300]})

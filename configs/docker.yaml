@@ -9,7 +9,7 @@ max_context_chars: 10000
 
 llm_backend: openai_compat
 llm_base_url: http://host.docker.internal:8000/v1
-llm_model: mistralai/Mistral-7B-Instruct-v0.3
+llm_model: Qwen/Qwen3-8B
 max_new_tokens: 400
 temperature: 0.0
 agent_max_steps: 6

@@ -24,7 +24,7 @@ class Config:
     auto_filter: bool = False     # search only the reports of the company/years named in the question
     # generation
     llm_backend: str = "hf"  # hf | openai_compat | fake
-    llm_model: str = "mistralai/Mistral-7B-Instruct-v0.3"  # or Qwen/Qwen2.5-7B-Instruct (check the licence)
+    llm_model: str = "Qwen/Qwen3-8B"  # Apache 2.0; mistralai/Mistral-7B-Instruct-v0.3 was the default until 2026-12-03
     llm_base_url: str = "http://localhost:8000/v1"
     max_new_tokens: int = 400
     max_context_chars: int = 10000  # text of the sources given to the model (~3-4k tokens: fits a T4 with a 7B model in 4 bit)

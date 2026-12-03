@@ -10,7 +10,7 @@ evidence page for each answer; [Islam et al., 2023](https://arxiv.org/abs/2311.1
 Questions need information extraction from long PDFs, tables and numerical reasoning: a hard, realistic test for a small model.
 
 > **Status (December 2026):** finished as a portfolio project. Results below are measured; the agent is experimental and does not
-> work well yet. CI runs the 70 tests on every push.
+> work well yet. CI runs the 81 tests on every push.
 
 ## What is in it
 
@@ -52,13 +52,13 @@ python -m finrag ask --mode agent "By how much did 3M's capital expenditure chan
 Your own PDFs work too: copy them into `data/pdf/` and run `ingest` (the file name becomes the document id).
 
 The default model is a 7B instruct model loaded in 4 bit (it fits a free Colab T4). It is a config value:
-`llm_model: mistralai/Mistral-7B-Instruct-v0.3` or `Qwen/Qwen2.5-7B-Instruct`. **Check the model licence before you use or publish results.**
+`llm_model: Qwen/Qwen3-8B` (Apache 2.0, the default since 3 December 2026; its "thinking" mode is switched off) or `mistralai/Mistral-7B-Instruct-v0.3`, used for the results below. **Check the model licence before you use or publish results.**
 
 ## Local run without GPU or downloads
 
 ```bash
 pip install -e ".[api,dev]"
-pytest                      # 78 tests: retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
+pytest                      # 81 tests: retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
 ```
 
 Set `embedder: hashing` and `llm_backend: fake` to exercise the whole pipeline offline.
@@ -104,7 +104,7 @@ Metrics (cheap and transparent; read the answers too):
 
 ### Results
 
-Setup: Mistral-7B-Instruct-v0.3 in 4 bit (nf4) on a free Colab T4, embeddings `all-MiniLM-L6-v2`, chunks of 220 words with 40 of overlap,
+Setup: Mistral-7B-Instruct-v0.3 in 4 bit (nf4) on a free Colab T4 (the default model is now Qwen3-8B, see *Model comparison*), embeddings `all-MiniLM-L6-v2`, chunks of 220 words with 40 of overlap,
 84 reports, 37,634 chunks. The 150 FinanceBench questions are split into a **development set** (40 questions read while building the
 system, used for every choice) and a **test set** (the other 110 + 8 hand-written unanswerable questions, used once).
 `page_hit` counts the gold evidence page among the chunks; the same figure can appear on other pages, so it is a strict measure.
@@ -163,8 +163,22 @@ not completed (free Colab session limits), so answer quality is reported on the 
 Bugs found by reading answers rather than metrics: outflows in parentheses were parsed as negative numbers, citation markers `[1]` were
 read as figures, and computed values in scientific notation (`8.4e+09`) were not matched. Each one now has a test.
 
-**Not working yet:** the tool-using agent (0/20 right figures on the development set: it loops on `list_documents` and ignores the
-report it is given). It is kept in the code as a starting point.
+### Model comparison
+
+Same 20 development questions, Colab L4, best variant (hybrid, per_doc, glossary, k=10):
+
+| | RAG number_match (40 dev) | Agent number_match (20 dev) | Agent answered | Repeated tool calls |
+|---|---|---|---|---|
+| Mistral-7B-Instruct-v0.3 | 0.35 | 0.00 | 13/20 | 30 |
+| Qwen3-8B (thinking off) | 0.32 | 0.12 | 17/20 | 14 |
+
+For RAG the two models are equivalent (the gap is within noise on 40 questions). For the agent the model matters: Qwen3 follows
+the JSON protocol and uses the calculator, Mistral loops. Qwen3-8B is therefore the default.
+
+**Not working well yet:** the tool-using agent. Its remaining errors are arithmetic: right figures read, then a different number
+reported (Lockheed: formula gives 0.447, answer says 1.5%), or calculator inputs that are not in the reports. Two checks were added
+for this: the calculator refuses figures that no search returned, and a final answer that does not report the last calculation
+(allowing for rounding and percent scaling) is sent back once. Results with these checks: to be measured.
 
 ## API and Docker
 
