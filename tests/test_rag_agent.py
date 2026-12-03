@@ -213,3 +213,41 @@ def test_agent_auto_filter_and_prompt_examples(retriever, docs):
     assert "BETA_2023_10K" in res.steps[0]["result_preview"] and "ACME" not in res.steps[0]["result_preview"]
     system = llm.calls[0][0]["content"]
     assert "Example 1" in system and "do NOT call list_documents" in system and "at most 3 turns" in system
+
+
+def test_fit_messages_shortens_old_observations_first():
+    from finrag.agent import fit_messages
+    msgs = [{"role": "system", "content": "S" * 3000}, {"role": "user", "content": "question"}]
+    for i in range(4):
+        msgs += [{"role": "assistant", "content": '{"tool": "search_corpus"}'}, {"role": "user", "content": "Observation: " + str(i) * 2500}]
+    fit_messages(msgs, 9000)
+    assert sum(len(m["content"]) for m in msgs) <= 9000
+    assert msgs[0]["content"] == "S" * 3000 and msgs[1]["content"] == "question"          # system prompt and question kept
+    assert msgs[-1]["content"].startswith("Observation: 3") and len(msgs[-1]["content"]) > 2400  # latest observation kept
+    assert "[shortened]" in msgs[3]["content"]
+
+
+def test_agent_retries_with_a_shorter_history_on_gpu_out_of_memory(retriever, docs):
+    from finrag.llm import GPUMemoryError
+    sizes = []
+
+    def llm_fn(messages):
+        size = sum(len(m["content"]) for m in messages)
+        sizes.append(size)
+        if len(sizes) == 1:
+            return '{"tool": "search_corpus", "args": {"query": "capital expenditure"}}'
+        if size > 900:
+            raise GPUMemoryError("out of GPU memory with a prompt of 9000 tokens")
+        return '{"final": "USD 1,577 million.", "sources": ["ACME_2022_10K"]}'
+
+    agent = Agent(FakeLLM(fn=llm_fn), ToolBox(retriever, docs), max_steps=4, max_context_chars=1500)
+    agent._system = lambda: "rules"                      # keep the test small
+    res = agent.run("What was ACME's FY2022 capex?")
+    assert res.finished and res.answer.startswith("USD 1,577")
+    assert sizes[-1] <= 900 < sizes[-2]                  # second call failed, the retry was shorter
+
+
+def test_agent_stops_after_too_many_repeats(retriever, docs):
+    agent = Agent(FakeLLM(fn=lambda m: '{"tool": "list_documents", "args": {}}'), ToolBox(retriever, docs), max_steps=8, max_repeats=2)
+    res = agent.run("loop")
+    assert not res.finished and [s["type"] for s in res.steps] == ["tool", "repeat", "repeat", "repeat"]

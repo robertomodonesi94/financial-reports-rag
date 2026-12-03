@@ -5,7 +5,7 @@ import json
 import re
 from dataclasses import asdict, dataclass, field
 
-from .llm import ABSTAIN_TEXT, LLM, Message
+from .llm import ABSTAIN_TEXT, LLM, GPUMemoryError, Message
 from .query import guess_docs
 from .tools import ToolBox, ToolError
 
@@ -103,15 +103,42 @@ def _collect_ids(obj: object, out: set[str]) -> None:
             _collect_ids(v, out)
 
 
+def fit_messages(messages: list[Message], max_chars: int, keep_last: int = 2500) -> None:
+    """Shorten old observations, in place, until the conversation fits max_chars (~3-4k tokens on a T4 with a 7B model in 4 bit).
+    The system prompt, the question, the model's own replies and the latest observation are kept; older observations are cut first."""
+    def total() -> int:
+        return sum(len(m["content"]) for m in messages)
+    obs = [i for i, m in enumerate(messages) if m["role"] == "user" and m["content"].startswith("Observation:")]
+    for limit in (1200, 500, 200):
+        for i in obs[:-1]:
+            if total() <= max_chars:
+                return
+            if len(messages[i]["content"]) > limit:
+                messages[i]["content"] = messages[i]["content"][:limit] + " ...[shortened]"
+    if obs and total() > max_chars and len(messages[obs[-1]]["content"]) > keep_last:
+        c = messages[obs[-1]]["content"]
+        tail = "\n" + LAST_TURN if LAST_TURN in c else ""
+        messages[obs[-1]]["content"] = c[:keep_last] + " ...[shortened]" + tail
+
+
 class Agent:
     """doc_ids (per question) restricts search_corpus to the given reports; with auto_filter and no doc_ids the reports are guessed
     from the company and years named in the question, as in the RAG pipeline."""
 
     def __init__(self, llm: LLM, toolbox: ToolBox, max_steps: int = 6, max_new_tokens: int = 400, temperature: float = 0.0,
-                 auto_filter: bool = False):
+                 auto_filter: bool = False, max_context_chars: int = 12000, max_repeats: int = 2):
         self.llm, self.toolbox = llm, toolbox
         self.max_steps, self.max_new_tokens, self.temperature = max_steps, max_new_tokens, temperature
-        self.auto_filter = auto_filter
+        self.auto_filter, self.max_context_chars, self.max_repeats = auto_filter, max_context_chars, max_repeats
+
+    def _chat(self, messages: list[Message]) -> str:
+        """Fit the conversation in the budget, call the model, and on a GPU out-of-memory retry once with a much shorter history."""
+        fit_messages(messages, self.max_context_chars)
+        try:
+            return self.llm.chat(messages, max_new_tokens=self.max_new_tokens, temperature=self.temperature)
+        except GPUMemoryError:
+            fit_messages(messages, self.max_context_chars // 2, keep_last=300)
+            return self.llm.chat(messages, max_new_tokens=self.max_new_tokens, temperature=self.temperature)
 
     def _system(self) -> str:
         tools = "\n".join(f"- {t['name']}({json.dumps(t['args'])}): {t['description']}" for t in self.toolbox.specs())
@@ -128,10 +155,11 @@ class Agent:
         called: set[str] = set()
         try:
             for turn in range(self.max_steps):
-                out = self.llm.chat(messages, max_new_tokens=self.max_new_tokens, temperature=self.temperature)
+                out = self._chat(messages)
                 data = extract_json(out)
                 messages.append({"role": "assistant", "content": out})
-                last_next = turn + 1 == self.max_steps - 1      # the next turn is the last one: say so in this observation
+                repeats = sum(1 for s in steps if s["type"] == "repeat")
+                last_next = turn + 1 == self.max_steps - 1 or repeats >= self.max_repeats   # next turn must be the answer
                 tail = ("\n" + LAST_TURN) if last_next else ""
                 if data is None or not ("final" in data or "tool" in data):
                     steps.append({"type": "invalid", "output": out[:300]})
@@ -147,6 +175,9 @@ class Agent:
                 key = name + json.dumps(args, sort_keys=True)
                 if key in called:                                  # loops such as list_documents three times in a row
                     steps.append({"type": "repeat", "tool": name, "args": args})
+                    if repeats + 1 > self.max_repeats:             # it keeps looping: stop here
+                        break
+                    tail = "\n" + LAST_TURN if repeats + 1 >= self.max_repeats else tail
                     messages.append({"role": "user", "content": f"Observation: you already called {name} with these arguments; "
                                                                 "the result is above. Search with a different query, calculate, "
                                                                 "or give the final answer." + tail})
@@ -158,7 +189,7 @@ class Agent:
                     result = {"error": str(e)}
                 _collect_ids(result, seen)
                 steps.append({"type": "tool", "tool": name, "args": args, "result_preview": json.dumps(result)[:300]})
-                messages.append({"role": "user", "content": "Observation: " + json.dumps(result)[:4000] + tail})
+                messages.append({"role": "user", "content": "Observation: " + json.dumps(result)[:2500] + tail})
         finally:
             self.toolbox.scope = None
         return AgentResult(question, ABSTAIN_TEXT, False, steps)
