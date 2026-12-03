@@ -1,6 +1,7 @@
 """LLM backends behind one tiny interface: local Hugging Face model, any OpenAI-compatible server, or a fake for tests."""
 from __future__ import annotations
 
+import re
 from typing import Callable, Protocol
 
 import requests
@@ -91,7 +92,8 @@ class HFChatLLM:
         self.model = AutoModelForCausalLM.from_pretrained(model_name, **kwargs)
 
     def chat(self, messages: list[Message], max_new_tokens: int = 400, temperature: float = 0.0) -> str:
-        kwargs = {"add_generation_prompt": True, "return_tensors": "pt", "return_dict": True}
+        # enable_thinking=False: Qwen3-style templates otherwise write a long <think> block first; other templates ignore it
+        kwargs = {"add_generation_prompt": True, "return_tensors": "pt", "return_dict": True, "enable_thinking": False}
         try:
             encoded = self.tokenizer.apply_chat_template(messages, **kwargs)
         except Exception:  # chat templates that reject the system role
@@ -105,7 +107,8 @@ class HFChatLLM:
         try:
             with self._torch.no_grad():
                 out = self.model.generate(input_ids=ids, attention_mask=mask, **gen)
-            return self.tokenizer.decode(out[0, ids.shape[1]:], skip_special_tokens=True).strip()
+            text = self.tokenizer.decode(out[0, ids.shape[1]:], skip_special_tokens=True)
+            return re.sub(r"(?s)<think>.*?</think>", "", text).strip()
         except Exception as e:
             if "OutOfMemory" in type(e).__name__:
                 raise GPUMemoryError(f"out of GPU memory with a prompt of {ids.shape[1]} tokens; lower top_k or max_context_chars") from e

@@ -6,6 +6,7 @@ import re
 from dataclasses import asdict, dataclass, field
 
 from .llm import ABSTAIN_TEXT, LLM, GPUMemoryError, Message
+from .eval.metrics import numbers
 from .query import guess_docs
 from .tools import ToolBox, ToolError
 
@@ -29,19 +30,22 @@ Tools:
 
 # Two worked examples (few-shot): small models follow the JSON protocol much better with them.
 EXAMPLES = """
+The two examples below show ONLY the reply format. Their company (EXAMPLECO), metrics and numbers are invented:
+never reuse them. Answer exactly the metric the question asks for, with figures taken from your own observations.
+
 Example 1
-Question: What is ACME's FY2022 capital expenditure in USD millions? (The relevant report: ACME_2022_10K.)
-{"tool": "search_corpus", "args": {"query": "cash flow statement purchases of property, plant and equipment 2022"}}
-Observation: [{"doc_id": "ACME_2022_10K", "page": 60, "snippet": "[Consolidated Statement of Cash Flows | 2022 2021]\nPurchases of property, plant and equipment (1,577) (1,373)"}]
-{"final": "USD 1,577 million in FY2022.", "sources": ["ACME_2022_10K"]}
+Question: What were EXAMPLECO's FY2030 research and development expenses in USD millions? (The relevant report: EXAMPLECO_2030_10K.)
+{"tool": "search_corpus", "args": {"query": "consolidated statement of operations research and development 2030"}}
+Observation: [{"doc_id": "EXAMPLECO_2030_10K", "page": 41, "snippet": "[Consolidated Statement of Operations | 2030 2029]\nResearch and development 812 790"}]
+{"final": "Research and development expenses were USD 812 million in FY2030.", "sources": ["EXAMPLECO_2030_10K"]}
 
 Example 2
-Question: By how much did ACME's net sales change from FY2021 to FY2022, in percent? (The relevant report: ACME_2022_10K.)
-{"tool": "search_corpus", "args": {"query": "consolidated statement of income net sales 2022 2021"}}
-Observation: [{"doc_id": "ACME_2022_10K", "page": 45, "snippet": "[Consolidated Statement of Income | 2022 2021]\nNet sales 34,229 35,355"}]
-{"tool": "calculate", "args": {"expression": "(34229 - 35355) / 35355 * 100"}}
-Observation: {"result": -3.18}
-{"final": "Net sales fell by about 3.2% (USD 34,229 million in FY2022 vs 35,355 million in FY2021).", "sources": ["ACME_2022_10K"]}
+Question: What was EXAMPLECO's FY2030 current ratio? (The relevant report: EXAMPLECO_2030_10K.)
+{"tool": "search_corpus", "args": {"query": "consolidated balance sheet total current assets total current liabilities 2030"}}
+Observation: [{"doc_id": "EXAMPLECO_2030_10K", "page": 52, "snippet": "[Consolidated Balance Sheet | 2030 2029]\nTotal current assets 2,460 2,310\nTotal current liabilities 1,640 1,580"}]
+{"tool": "calculate", "args": {"expression": "2460 / 1640"}}
+Observation: {"result": 1.5}
+{"final": "The FY2030 current ratio was 1.5 (current assets USD 2,460 million / current liabilities USD 1,640 million).", "sources": ["EXAMPLECO_2030_10K"]}
 """
 
 LAST_TURN = 'This is your LAST turn: reply now with {"final": ..., "sources": [...]} using what you found, or the abstention sentence.'
@@ -121,6 +125,19 @@ def fit_messages(messages: list[Message], max_chars: int, keep_last: int = 2500)
         messages[obs[-1]]["content"] = c[:keep_last] + " ...[shortened]" + tail
 
 
+def ungrounded_figures(answer: str, observed: list[float], rel_tol: float = 0.01) -> list[str]:
+    """Figures of the answer (integers below 10 ignored) that match no observed figure, allowing x100 and x1000 rescaling."""
+    out = []
+    for v in numbers(_DOC_ID.sub(" ", answer)):          # "BETA_2023_10K" is a document id, not a figure
+        v = abs(v)
+        if v < 10 and float(v).is_integer():
+            continue
+        ok = any(abs(v - o * s) <= rel_tol * max(abs(o * s), 1e-9) for o in observed for s in (1, 100, 0.01, 1000, 0.001))
+        if not ok:
+            out.append(f"{v:g}")
+    return out
+
+
 class Agent:
     """doc_ids (per question) restricts search_corpus to the given reports; with auto_filter and no doc_ids the reports are guessed
     from the company and years named in the question, as in the RAG pipeline."""
@@ -153,6 +170,8 @@ class Agent:
         steps: list[dict] = []
         seen: set[str] = set(doc_ids or [])
         called: set[str] = set()
+        observed: list[float] = []      # every figure seen in tool results, for the grounding check
+        rejected = False
         try:
             for turn in range(self.max_steps):
                 out = self._chat(messages)
@@ -168,6 +187,14 @@ class Agent:
                     continue
                 if "final" in data:
                     answer = str(data["final"]).strip()
+                    missing = ungrounded_figures(answer, observed)
+                    if missing and not rejected and turn + 1 < self.max_steps:   # figures that come from nowhere (e.g. copied)
+                        rejected = True
+                        steps.append({"type": "ungrounded", "answer": answer, "figures": missing})
+                        messages.append({"role": "user", "content": "Your final answer contains figures that are not in any tool "
+                                         f"result: {', '.join(missing)}. Use only figures from the observations or from calculate, "
+                                         "answer the metric the question asks for, or give the abstention sentence." + tail})
+                        continue
                     cited = {str(s) for s in data.get("sources", []) if isinstance(s, (str, int))} | set(_DOC_ID.findall(answer))
                     steps.append({"type": "final", "answer": answer})
                     return AgentResult(question, answer, True, steps, sorted(cited), sorted(cited - seen))
@@ -188,6 +215,7 @@ class Agent:
                 except (ToolError, ValueError, TypeError) as e:
                     result = {"error": str(e)}
                 _collect_ids(result, seen)
+                observed.extend(abs(x) for x in numbers(json.dumps(result)))
                 steps.append({"type": "tool", "tool": name, "args": args, "result_preview": json.dumps(result)[:300]})
                 messages.append({"role": "user", "content": "Observation: " + json.dumps(result)[:2500] + tail})
         finally:

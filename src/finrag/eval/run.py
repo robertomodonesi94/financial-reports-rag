@@ -74,6 +74,7 @@ def run_agent(ex: dict, agent, scope: str = "shared") -> dict:
     row["steps"] = len(r.steps)
     row["invalid_steps"] = sum(1 for s in r.steps if s["type"] == "invalid")
     row["repeated_calls"] = sum(1 for s in r.steps if s["type"] == "repeat")
+    row["ungrounded"] = sum(1 for s in r.steps if s["type"] == "ungrounded")
     row["tools_used"] = [s["tool"] for s in r.steps if s["type"] == "tool"]
     row["full_answer"] = r.answer
     return row

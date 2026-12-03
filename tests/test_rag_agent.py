@@ -67,7 +67,7 @@ def test_agent_searches_calculates_then_answers(retriever, docs):
 
 
 def test_agent_flags_citations_it_never_saw(retriever, docs):
-    agent = make_agent(retriever, docs, [json.dumps({"final": "It is 42 (see BETA_2023_10K).", "sources": ["NOPE_2020_10K"]})])
+    agent = make_agent(retriever, docs, [json.dumps({"final": "It is in another report (see BETA_2023_10K).", "sources": ["NOPE_2020_10K"]})])
     res = agent.run("anything")
     assert res.finished and set(res.unsupported_ids) == {"NOPE_2020_10K", "BETA_2023_10K"}
 
@@ -171,7 +171,7 @@ def test_agent_blocks_repeated_calls_and_forces_the_last_turn(retriever, docs):
         calls.append([dict(m) for m in messages])
         if len(calls) <= 3:
             return '{"tool": "list_documents", "args": {"company": "ACME"}}'     # the loop seen on Colab
-        return '{"final": "USD 1,577 million in FY2022.", "sources": ["ACME_2022_10K"]}'
+        return '{"final": "The capex is not in the list of documents.", "sources": ["ACME_2022_10K"]}'
 
     agent = Agent(FakeLLM(fn=llm_fn), ToolBox(retriever, docs), max_steps=5)
     res = agent.run("What was ACME's FY2022 capex?")
@@ -196,7 +196,7 @@ def test_agent_tells_the_model_when_the_next_turn_is_the_last(retriever, docs):
 def test_agent_searches_inside_the_given_report(retriever, docs):
     tb = ToolBox(retriever, docs, glossary=True)
     llm = FakeLLM(responses=['{"tool": "search_corpus", "args": {"query": "capital expenditure"}}',
-                             '{"final": "USD 1,577 million.", "sources": ["ACME_2022_10K"]}'])
+                             '{"final": "See the ACME report.", "sources": ["ACME_2022_10K"]}'])
     agent = Agent(llm, tb, max_steps=4)
     res = agent.run("What was the FY2022 capex?", doc_ids=["BETA_2023_10K"])
     preview = res.steps[0]["result_preview"]
@@ -251,3 +251,19 @@ def test_agent_stops_after_too_many_repeats(retriever, docs):
     agent = Agent(FakeLLM(fn=lambda m: '{"tool": "list_documents", "args": {}}'), ToolBox(retriever, docs), max_steps=8, max_repeats=2)
     res = agent.run("loop")
     assert not res.finished and [s["type"] for s in res.steps] == ["tool", "repeat", "repeat", "repeat"]
+
+
+def test_agent_rejects_figures_that_are_in_no_tool_result(retriever, docs):
+    from finrag.agent import ungrounded_figures
+    assert ungrounded_figures("USD 1,577 million, up 14.86%", [1577.0, 14.858]) == []
+    assert ungrounded_figures("about 1.58 billion in 2022, 3 segments", [1577.0]) == []      # rescaling, years and small integers
+    assert ungrounded_figures("capex rose 14.86% (USD 1,577 vs 1,373)", [2460.0]) == ["14.86", "1577", "1373"]
+    llm = FakeLLM(responses=[
+        '{"tool": "search_corpus", "args": {"query": "gross margin revenue"}}',
+        '{"final": "Capital expenditure increased by about 14.86% (USD 1,577 million vs 1,373 million).", "sources": ["BETA_2023_10K"]}',
+        '{"final": "Gross margin was 22.4% in fiscal 2023.", "sources": ["BETA_2023_10K"]}',
+    ])
+    res = Agent(llm, ToolBox(retriever, docs), max_steps=5).run("What was Beta's gross margin in fiscal 2023?", doc_ids=["BETA_2023_10K"])
+    assert [s["type"] for s in res.steps] == ["tool", "ungrounded", "final"] and res.answer.startswith("Gross margin was 22.4%")
+    assert any("not in any tool result: 14.86, 1577, 1373" in m["content"] for m in llm.calls[-1])
+    assert ungrounded_figures("See BETA_2023_10K, page 12.", []) == ["12"]           # doc ids ignored, other figures checked
