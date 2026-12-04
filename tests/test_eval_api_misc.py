@@ -303,3 +303,20 @@ def test_hf_chat_turns_cuda_oom_into_a_clear_error():
     with pytest.raises(GPUMemoryError, match="9000 tokens"):
         llm.chat([{"role": "user", "content": "hi"}])
     assert freed   # GPU cache emptied even on failure
+
+
+def test_openai_compat_client_strips_thinking(monkeypatch):
+    from finrag import llm as llm_mod
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"choices": [{"message": {"content": "<think>long reasoning</think>\nFinal answer: 42"}}]}
+
+    sent = {}
+    monkeypatch.setattr(llm_mod.requests, "post", lambda url, **kw: sent.update(url=url, **kw) or Resp())
+    client = llm_mod.OpenAICompatLLM("http://localhost:11434/v1/", "qwen3:8b")
+    assert client.chat([{"role": "user", "content": "hi"}]) == "Final answer: 42"
+    assert sent["url"] == "http://localhost:11434/v1/chat/completions" and sent["json"]["model"] == "qwen3:8b"

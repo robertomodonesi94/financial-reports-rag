@@ -1,0 +1,40 @@
+name: Docker
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the API image
+        run: docker build -t finrag .
+      - name: Build a one-page index inside the image (no downloads)
+        run: |
+          mkdir -p data/pdf
+          cat > data/smoke.yaml <<'YAML'
+          data_dir: data
+          embedder: hashing
+          top_k: 3
+          hybrid: true
+          llm_backend: fake
+          YAML
+          docker run --rm -v "$PWD/data:/app/data" finrag python -c "
+          import pymupdf as fitz
+          doc = fitz.open(); page = doc.new_page()
+          page.insert_text((72, 72), 'ACME Corp annual report 2022. Total revenue was 4,120 million dollars.')
+          doc.save('data/pdf/ACME_2022_10K.pdf')"
+          docker run --rm -v "$PWD/data:/app/data" finrag python -m finrag --config data/smoke.yaml ingest
+      - name: Run the API and query it
+        run: |
+          docker run -d --name finrag -p 8080:8080 -v "$PWD/data:/app/data" -e FINRAG_CONFIG=data/smoke.yaml finrag
+          for i in $(seq 1 30); do curl -sf localhost:8080/health && break; sleep 2; done
+          curl -sf localhost:8080/health | grep -q '"documents":1'
+          curl -sf localhost:8080/ask -H 'content-type: application/json' \
+            -d '{"question": "What was ACME total revenue in 2022?"}' | tee answer.json
+          grep -q '"doc_id":"ACME_2022_10K"' answer.json
+      - name: Container logs
+        if: always()
+        run: docker logs finrag || true

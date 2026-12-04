@@ -10,7 +10,7 @@ evidence page for each answer; [Islam et al., 2023](https://arxiv.org/abs/2311.1
 Questions need information extraction from long PDFs, tables and numerical reasoning: a hard, realistic test for a small model.
 
 > **Status (December 2026):** finished as a portfolio project. Results below are measured; the agent is experimental and does not
-> work well yet. CI runs the 81 tests on every push.
+> work well yet. CI runs the 82 tests and builds and tests the Docker image on every push.
 
 ## What is in it
 
@@ -58,7 +58,7 @@ The default model is a 7B instruct model loaded in 4 bit (it fits a free Colab T
 
 ```bash
 pip install -e ".[api,dev]"
-pytest                      # 81 tests: retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
+pytest                      # 82 tests: retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
 ```
 
 Set `embedder: hashing` and `llm_backend: fake` to exercise the whole pipeline offline.
@@ -188,7 +188,10 @@ curl -s localhost:8080/ask -H 'content-type: application/json' \
   -d '{"question": "What was the FY2018 capital expenditure?", "doc_ids": ["3M_2018_10K"]}'
 ```
 
-The Dockerfile has not been built yet (no Docker daemon was available while writing it). The image does not need a GPU: with `llm_backend: openai_compat` it calls an external LLM server (vLLM, Ollama, llama.cpp...).
+The image (about 190 MB, no GPU) is built and tested by CI on every push (`.github/workflows/docker.yml`): it builds an index inside
+the container, starts the API, waits for `/health` and checks that `/ask` returns sources. With `llm_backend: openai_compat` the
+image calls an external LLM server (vLLM, Ollama, llama.cpp...); `configs/docker.yaml` expects it on the host at port 8000, so set
+`llm_base_url` and `llm_model` to match your server (for Ollama: `http://host.docker.internal:11434/v1` and `qwen3:8b`).
 
 ```bash
 docker build -t finrag .

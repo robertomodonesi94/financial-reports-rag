@@ -45,7 +45,8 @@ class OpenAICompatLLM:
         payload = {"model": self.model, "messages": messages, "max_tokens": max_new_tokens, "temperature": temperature}
         r = requests.post(self.url, json=payload, headers=self.headers, timeout=self.timeout)
         r.raise_for_status()
-        return r.json()["choices"][0]["message"]["content"].strip()
+        text = r.json()["choices"][0]["message"].get("content") or ""
+        return re.sub(r"(?s)<think>.*?</think>", "", text).strip()     # Qwen3 served with thinking on
 
 
 def fold_system(messages: list[Message]) -> list[Message]:
