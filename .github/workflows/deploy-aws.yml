@@ -1,0 +1,95 @@
+# Deploys the API to AWS Lambda (container image) in eu-central-1. Runs only once the repository variable AWS_ROLE_ARN is set
+# (output DeployRoleArn of deploy/bootstrap.yaml). No AWS keys are stored in GitHub: the job gets short-lived credentials
+# through OIDC, and the role only trusts the main branch of this repository.
+name: deploy-aws
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "configs/lambda.yaml", "Dockerfile.lambda", "deploy/**", ".github/workflows/deploy-aws.yml"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency: deploy-aws
+
+jobs:
+  deploy:
+    if: vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      AWS_REGION: eu-central-1
+      STACK: finrag-bootstrap
+      FUNCTION: finrag-api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-central-1
+
+      - name: Read the bootstrap stack outputs
+        run: |
+          out() { aws cloudformation describe-stacks --stack-name "$STACK" \
+                    --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          echo "BUCKET=$(out IndexBucketName)" >> "$GITHUB_ENV"
+          echo "REPO_URI=$(out ImageRepoUri)" >> "$GITHUB_ENV"
+          echo "FUNCTION_ROLE=$(out FunctionRoleArn)" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: pip install -e ".[onnx]" "boto3>=1.35"
+
+      # The index of all FinanceBench reports, rebuilt only when chunking, parsing or embedding code changes
+      - uses: actions/cache@v4
+        id: index
+        with:
+          path: data
+          key: index-${{ hashFiles('src/finrag/chunking.py', 'src/finrag/financebench.py', 'src/finrag/index.py', 'configs/bedrock.yaml') }}
+
+      - name: Build the index (84 reports, CPU)
+        if: steps.index.outputs.cache-hit != 'true'
+        run: |
+          python -m finrag --config configs/bedrock.yaml fetch
+          python -m finrag --config configs/bedrock.yaml ingest | grep -v "^  "
+
+      - name: Upload the index to S3
+        run: |
+          aws s3 sync data/index "s3://$BUCKET/index/" --delete
+          aws s3 cp data/documents.json "s3://$BUCKET/documents.json"
+
+      - name: Build and push the image
+        run: |
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO_URI%%/*}"
+          docker build -f Dockerfile.lambda -t "$REPO_URI:$GITHUB_SHA" .
+          docker push "$REPO_URI:$GITHUB_SHA"
+
+      - name: Create or update the function
+        run: |
+          ENVVARS="Variables={FINRAG_INDEX_S3=s3://$BUCKET/}"
+          if aws lambda get-function --function-name "$FUNCTION" > /dev/null 2>&1; then
+            aws lambda update-function-code --function-name "$FUNCTION" --image-uri "$REPO_URI:$GITHUB_SHA" > /dev/null
+            aws lambda wait function-updated-v2 --function-name "$FUNCTION"
+            aws lambda update-function-configuration --function-name "$FUNCTION" --environment "$ENVVARS" > /dev/null
+            aws lambda wait function-updated-v2 --function-name "$FUNCTION"
+          else
+            aws lambda create-function --function-name "$FUNCTION" --package-type Image \
+              --code "ImageUri=$REPO_URI:$GITHUB_SHA" --role "$FUNCTION_ROLE" \
+              --memory-size 2048 --timeout 120 --ephemeral-storage Size=1024 --environment "$ENVVARS" > /dev/null
+            aws lambda wait function-active-v2 --function-name "$FUNCTION"
+          fi
+          URL=$(aws lambda get-function-url-config --function-name "$FUNCTION" --query FunctionUrl --output text 2>/dev/null || true)
+          if [ -z "$URL" ] || [ "$URL" = "None" ]; then
+            URL=$(aws lambda create-function-url-config --function-name "$FUNCTION" --auth-type AWS_IAM --query FunctionUrl --output text)
+          fi
+          echo "URL=$URL" >> "$GITHUB_ENV"
+
+      - name: Smoke test (signed requests)
+        run: python deploy/smoke.py "$URL"

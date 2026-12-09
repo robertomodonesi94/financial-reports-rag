@@ -126,7 +126,8 @@ def get_llm(cfg: Config) -> LLM:
         return OpenAICompatLLM(cfg.llm_base_url, cfg.llm_model)
     if cfg.llm_backend == "bedrock":
         from .bedrock import BedrockClient, BedrockLLM, CostMeter
-        return BedrockLLM(BedrockClient(cfg.llm_model, cfg.bedrock_region, CostMeter(cfg.cost_cap_usd, cfg.cost_file or None)))
+        meter = CostMeter(cfg.cost_cap_usd, cfg.cost_file or None)
+        return BedrockLLM(BedrockClient(cfg.llm_model, cfg.bedrock_region, meter, transport=cfg.bedrock_transport))
     if cfg.llm_backend == "fake":
         return FakeLLM(fn=lambda _m: ABSTAIN_TEXT)
     raise ValueError(f"Unknown llm_backend: {cfg.llm_backend}")

@@ -1,0 +1,20 @@
+# AWS Lambda (container image): index downloaded from S3 into /tmp at start-up, Bedrock called with the function's IAM role.
+data_dir: /tmp/data
+embedder: sentence-transformers/all-MiniLM-L6-v2   # ONNX copy baked into the image (no torch)
+top_k: 10
+hybrid: true
+query_rewrite: glossary
+auto_filter: true
+max_context_chars: 10000
+
+llm_backend: bedrock
+llm_model: eu.amazon.nova-2-lite-v1:0
+bedrock_region: eu-central-1
+bedrock_transport: boto3
+max_new_tokens: 400
+temperature: 0.0
+
+agent_max_steps: 6
+agent_impl: native
+cost_cap_usd: 1.0                                  # per container instance; the function URL needs IAM auth anyway
+cost_file: ""

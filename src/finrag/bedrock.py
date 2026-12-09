@@ -110,10 +110,16 @@ class BedrockClient:
     as tokens, plus max_tokens) and stops before the cap; records the real cost from the usage Bedrock returns."""
 
     def __init__(self, model_id: str = DEFAULT_MODEL, region: str = "eu-central-1", meter: CostMeter | None = None,
-                 token: str | None = None, timeout: int = 120, retries: int = 4, session: requests.Session | None = None):
+                 token: str | None = None, timeout: int = 120, retries: int = 4, session: requests.Session | None = None,
+                 transport: str = "https"):
         self.model_id, self.region, self.timeout, self.retries = model_id, region, timeout, retries
         self.meter = meter or CostMeter()
         self.meter.price(model_id)                                   # unknown price: refuse at once
+        # transport "boto3": IAM role credentials signed with SigV4, e.g. inside Lambda, where there is no API key
+        self._boto = None
+        if transport == "boto3":
+            import boto3
+            self._boto = boto3.client("bedrock-runtime", region_name=region)
         # With no key in the environment, a placeholder is sent: in a proxy that holds the key, the proxy replaces it.
         self.token = token or os.environ.get("AWS_BEARER_TOKEN_BEDROCK") or "proxy-injected"
         self.http = session or requests.Session()
@@ -128,6 +134,11 @@ class BedrockClient:
             body["toolConfig"] = {"tools": [{"toolSpec": t} for t in tools]}
         payload = json.dumps(body)
         self.meter.check(self.model_id, len(payload) // 3 + 50, max_tokens)
+        if self._boto is not None:
+            data = self._boto.converse(modelId=self.model_id, **body)
+            usage = data.get("usage", {})
+            self.meter.add(self.model_id, int(usage.get("inputTokens", 0)), int(usage.get("outputTokens", 0)))
+            return data
         headers = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json", "Accept": "application/json"}
         for attempt in range(self.retries + 1):
             r = self.http.post(self.url, data=payload, headers=headers, timeout=self.timeout)

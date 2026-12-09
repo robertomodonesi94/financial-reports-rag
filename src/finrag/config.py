@@ -34,6 +34,7 @@ class Config:
     agent_impl: str = "json"      # json: the model writes one JSON object per turn | native: Bedrock tool calling
     # Amazon Bedrock (llm_backend: bedrock); llm_model is then a model or inference profile id, e.g. eu.amazon.nova-2-lite-v1:0
     bedrock_region: str = "eu-central-1"
+    bedrock_transport: str = "https"   # https: Bedrock API key (Bearer) | boto3: IAM credentials (Lambda)
     cost_cap_usd: float = 2.0     # calls stop before the total spend could pass this
     cost_file: str = ""           # JSON file that keeps the total across runs ("" = this run only)
 
