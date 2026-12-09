@@ -67,6 +67,15 @@ def main(argv: list[str] | None = None) -> None:
     d.add_argument("--n", type=int, default=20, help="first N dev questions (default 20, as in the README agent table)")
     d.add_argument("--mode", action="append", choices=["rag", "agent"], help="default: agent")
     d.add_argument("--out", default="data/eval/dev_eval.json")
+    d.add_argument("--split", choices=["dev", "test"], default="dev", help="test: report once, at the end (indexes all reports)")
+    d.add_argument("--model", help="override llm_model, e.g. eu.amazon.nova-pro-v1:0")
+    d.add_argument("--impl", choices=["json", "native"], help="override agent_impl")
+    d.add_argument("--cost-file", help="override cost_file (total spend kept across runs)")
+    d.add_argument("--cost-cap", type=float, help="override cost_cap_usd")
+
+    b = sub.add_parser("bedrock-ping", help="one tiny Bedrock call: checks the API key and the model access (cost ~0)")
+    b.add_argument("--model", default=None)
+    b.add_argument("--cost-file", default=None)
 
     args = ap.parse_args(argv)
     cfg = Config.load(args.config, max_docs=getattr(args, "max_docs", None))
@@ -96,11 +105,28 @@ def main(argv: list[str] | None = None) -> None:
         save_jsonl(rows, args.out)
         print(f"{n_fb}/{len(questions)} FinanceBench questions have their reports indexed -> {args.out}.")
     elif args.cmd == "dev-eval":
+        from dataclasses import replace
+
         from .dev_eval import run
-        report = run(cfg, args.n, tuple(args.mode or ["agent"]), out=args.out)
+        over = {"llm_model": args.model, "agent_impl": args.impl, "cost_file": args.cost_file, "cost_cap_usd": args.cost_cap}
+        cfg = replace(cfg, **{k: v for k, v in over.items() if v is not None})
+        report = run(cfg, args.n, tuple(args.mode or ["agent"]), out=args.out, split=args.split)
         print(json.dumps({m: r["summary"] for m, r in report["results"].items()}, indent=1))
         if "cost_usd" in report:
             print(f"cost of this run: {report['cost_usd']} USD; total {report['meter']['spent_usd']} of {report['meter']['cap_usd']}")
+    elif args.cmd == "bedrock-ping":
+        from .bedrock import BedrockClient, CostMeter
+        meter = CostMeter(cap_usd=max(cfg.cost_cap_usd, 0.01), path=args.cost_file)
+        client = BedrockClient(args.model or cfg.llm_model, cfg.bedrock_region, meter, retries=1)
+        try:
+            data = client.converse([{"role": "user", "content": [{"text": "Reply with the word ok."}]}], max_tokens=5)
+            print("OK", json.dumps(data["output"]["message"]["content"]), json.dumps(data.get("usage")))
+        except Exception as e:
+            msg = str(e)
+            kind = ("NO_KEY" if ("401" in msg or "403" in msg) and "AccessDenied" not in msg
+                    else "NO_MODEL_ACCESS" if "AccessDenied" in msg or "not authorized" in msg.lower() else "ERROR")
+            print(kind, msg[:300])
+            raise SystemExit(2)
     elif args.cmd == "eval-generate":
         pipe = load_pipeline(cfg)
         rows = propose_questions(pipe.index.chunks, pipe.llm, n=args.n)
