@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 from . import financebench as fb
@@ -123,9 +124,10 @@ def main(argv: list[str] | None = None) -> None:
             print("OK", json.dumps(data["output"]["message"]["content"]), json.dumps(data.get("usage")))
         except Exception as e:
             msg = str(e)
-            kind = ("NO_KEY" if ("401" in msg or "403" in msg) and "AccessDenied" not in msg
+            kind = ("BLOCKED_BY_POLICY" if "service control policy" in msg      # e.g. the AWS Free account plan
+                    else "NO_KEY" if ("401" in msg or "403" in msg) and "AccessDenied" not in msg
                     else "NO_MODEL_ACCESS" if "AccessDenied" in msg or "not authorized" in msg.lower() else "ERROR")
-            print(kind, msg[:300])
+            print(kind, re.sub(r"\b\d{12}\b", "<account>", msg)[:300])   # no account id in logs
             raise SystemExit(2)
     elif args.cmd == "eval-generate":
         pipe = load_pipeline(cfg)
