@@ -23,7 +23,7 @@ class Config:
     query_rewrite: str = "none"   # none | glossary | llm: extra search phrasings in filing vocabulary
     auto_filter: bool = False     # search only the reports of the company/years named in the question
     # generation
-    llm_backend: str = "hf"  # hf | openai_compat | fake
+    llm_backend: str = "hf"  # hf | openai_compat | bedrock | fake
     llm_model: str = "Qwen/Qwen3-8B"  # Apache 2.0; mistralai/Mistral-7B-Instruct-v0.3 was the default until 2026-12-03
     llm_base_url: str = "http://localhost:8000/v1"
     max_new_tokens: int = 400
@@ -31,6 +31,11 @@ class Config:
     temperature: float = 0.0
     # agent
     agent_max_steps: int = 6
+    agent_impl: str = "json"      # json: the model writes one JSON object per turn | native: Bedrock tool calling
+    # Amazon Bedrock (llm_backend: bedrock); llm_model is then a model or inference profile id, e.g. eu.amazon.nova-2-lite-v1:0
+    bedrock_region: str = "eu-central-1"
+    cost_cap_usd: float = 2.0     # calls stop before the total spend could pass this
+    cost_file: str = ""           # JSON file that keeps the total across runs ("" = this run only)
 
     @property
     def pdf_dir(self) -> Path:

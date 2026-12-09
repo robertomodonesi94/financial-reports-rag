@@ -174,6 +174,23 @@ def ungrounded_inputs(expression: str, observed: list[float]) -> list[str]:
     return out
 
 
+def review_final(answer: str, observed: list[float], calc_results: list[float]) -> dict | None:
+    """A step to send back instead of accepting the answer, with the note for the model; None if the answer passes."""
+    missing = ungrounded_figures(answer, observed)
+    if missing:                                    # figures that come from nowhere (e.g. copied from the examples)
+        return {"type": "ungrounded", "answer": answer, "figures": missing,
+                "note": f"Your final answer contains figures that are not in any tool result: {', '.join(missing)}. "
+                        "Use only figures from the observations or from calculate, answer the metric the question "
+                        "asks for, or give the abstention sentence."}
+    last = calc_results[-1] if calc_results else None
+    if last is not None and not is_abstention(answer) and not any(same_figure(v, d, last) for v, d in figures(answer)):
+        # e.g. Lockheed: formula right, then 1.5% in the answer instead of 0.447
+        return {"type": "ignores_calculation", "answer": answer, "calculation": last,
+                "note": f"Your last calculate result was {last:.6g}. Your final answer must report this value "
+                        "(as a percentage if the question asks for one), not a different number."}
+    return None
+
+
 class Agent:
     """doc_ids (per question) restricts search_corpus to the given reports; with auto_filter and no doc_ids the reports are guessed
     from the company and years named in the question, as in the RAG pipeline."""
@@ -224,21 +241,11 @@ class Agent:
                     continue
                 if "final" in data:
                     answer = str(data["final"]).strip()
-                    missing = ungrounded_figures(answer, observed)
-                    last = calc_results[-1] if calc_results else None
-                    ignores_calc = last is not None and not is_abstention(answer) and \
-                        not any(same_figure(v, d, last) for v, d in figures(answer))
-                    if (missing or ignores_calc) and rejections < 2 and turn + 1 < self.max_steps:
+                    problem = review_final(answer, observed, calc_results)
+                    if problem and rejections < 2 and turn + 1 < self.max_steps:
                         rejections += 1
-                        if missing:                                # figures that come from nowhere (e.g. copied)
-                            steps.append({"type": "ungrounded", "answer": answer, "figures": missing})
-                            note = (f"Your final answer contains figures that are not in any tool result: {', '.join(missing)}. "
-                                    "Use only figures from the observations or from calculate, answer the metric the question "
-                                    "asks for, or give the abstention sentence.")
-                        else:                                      # e.g. Lockheed: formula right, then 1.5% instead of 0.447
-                            steps.append({"type": "ignores_calculation", "answer": answer, "calculation": last})
-                            note = (f"Your last calculate result was {last:.6g}. Your final answer must report this value "
-                                    "(as a percentage if the question asks for one), not a different number.")
+                        note = problem.pop("note")
+                        steps.append(problem)
                         messages.append({"role": "user", "content": note + tail})
                         continue
                     cited = {str(s) for s in data.get("sources", []) if isinstance(s, (str, int))} | set(_DOC_ID.findall(answer))

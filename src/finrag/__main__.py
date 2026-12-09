@@ -62,6 +62,12 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--variant", action="append", choices=list(VARIANTS), help="default: all variants")
     e.add_argument("--out", default="data/eval/results.json")
 
+    d = sub.add_parser("dev-eval", help="dev questions only: download and index just their reports, then evaluate "
+                                         "(best variant, per_doc); used with Bedrock in CPU-only sessions")
+    d.add_argument("--n", type=int, default=20, help="first N dev questions (default 20, as in the README agent table)")
+    d.add_argument("--mode", action="append", choices=["rag", "agent"], help="default: agent")
+    d.add_argument("--out", default="data/eval/dev_eval.json")
+
     args = ap.parse_args(argv)
     cfg = Config.load(args.config, max_docs=getattr(args, "max_docs", None))
 
@@ -89,6 +95,12 @@ def main(argv: list[str] | None = None) -> None:
             print(f"+ {len(own)} questions from {mine}" + (f" ({pending} not reviewed yet: skipped by the evaluation)" if pending else ""))
         save_jsonl(rows, args.out)
         print(f"{n_fb}/{len(questions)} FinanceBench questions have their reports indexed -> {args.out}.")
+    elif args.cmd == "dev-eval":
+        from .dev_eval import run
+        report = run(cfg, args.n, tuple(args.mode or ["agent"]), out=args.out)
+        print(json.dumps({m: r["summary"] for m, r in report["results"].items()}, indent=1))
+        if "cost_usd" in report:
+            print(f"cost of this run: {report['cost_usd']} USD; total {report['meter']['spent_usd']} of {report['meter']['cap_usd']}")
     elif args.cmd == "eval-generate":
         pipe = load_pipeline(cfg)
         rows = propose_questions(pipe.index.chunks, pipe.llm, n=args.n)

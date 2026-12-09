@@ -124,6 +124,9 @@ def get_llm(cfg: Config) -> LLM:
         return HFChatLLM(cfg.llm_model)
     if cfg.llm_backend == "openai_compat":
         return OpenAICompatLLM(cfg.llm_base_url, cfg.llm_model)
+    if cfg.llm_backend == "bedrock":
+        from .bedrock import BedrockClient, BedrockLLM, CostMeter
+        return BedrockLLM(BedrockClient(cfg.llm_model, cfg.bedrock_region, CostMeter(cfg.cost_cap_usd, cfg.cost_file or None)))
     if cfg.llm_backend == "fake":
         return FakeLLM(fn=lambda _m: ABSTAIN_TEXT)
     raise ValueError(f"Unknown llm_backend: {cfg.llm_backend}")

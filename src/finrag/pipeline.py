@@ -17,12 +17,12 @@ from .retrieve import Retriever
 from .tools import ToolBox
 
 
-def fetch(cfg: Config, log: Callable[[str], None] = print) -> list[str]:
-    """Download the FinanceBench questions, the document list and the PDFs the questions need."""
+def fetch(cfg: Config, log: Callable[[str], None] = print, names: list[str] | None = None) -> list[str]:
+    """Download the FinanceBench questions, the document list and the PDFs the questions need (or only `names`)."""
     paths = fb.download_benchmark(cfg.benchmark_dir)
     questions = fb.read_jsonl(paths["questions"])
     info = {d["doc_name"]: d for d in fb.read_jsonl(paths["documents"])}
-    names = fb.select_docs(questions, cfg.max_docs)
+    names = names if names is not None else fb.select_docs(questions, cfg.max_docs)
     log(f"{len(questions)} questions; downloading {len(names)} reports into {cfg.pdf_dir}")
     ok, meta = [], {}
     for name in names:
@@ -93,9 +93,15 @@ class Pipeline:
                            query_rewrite=cfg.query_rewrite, auto_filter=cfg.auto_filter, docs=self.docs,
                            max_context_chars=cfg.max_context_chars)
 
-    def agent(self, **overrides) -> Agent:
+    def agent(self, **overrides):
         cfg = replace(self.cfg, **overrides) if overrides else self.cfg
         toolbox = ToolBox(self.retriever(**overrides), self.docs, glossary=cfg.query_rewrite == "glossary")
+        if cfg.agent_impl == "native":
+            from .native_agent import NativeAgent
+            client = getattr(self.llm, "client", None)
+            if client is None or not hasattr(client, "converse"):
+                raise ValueError("agent_impl: native needs llm_backend: bedrock (a client with converse())")
+            return NativeAgent(client, toolbox, cfg.agent_max_steps, cfg.max_new_tokens, cfg.temperature, auto_filter=cfg.auto_filter)
         return Agent(self.llm, toolbox, cfg.agent_max_steps, cfg.max_new_tokens, cfg.temperature, auto_filter=cfg.auto_filter,
                      max_context_chars=cfg.max_context_chars)
 
