@@ -157,6 +157,11 @@ Resources:
                 Resource: !GetAtt FunctionRole.Arn
                 Condition:
                   StringEquals: {iam:PassedToService: lambda.amazonaws.com}
+              - Effect: Allow   # dev/test evaluations run in GitHub Actions with these short-lived role credentials
+                Action: bedrock:InvokeModel
+                Resource:
+                  - "arn:aws:bedrock:*::foundation-model/amazon.nova-*"
+                  - !Sub "arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/eu.amazon.nova-*"
 
 Outputs:
   DeployRoleArn:
