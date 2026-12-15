@@ -1,0 +1,61 @@
+# Runs the evaluations in eval/request.json on Amazon Bedrock with short-lived role credentials (OIDC, no API key),
+# then pushes the reports to the eval-results branch. Needs the repository variable AWS_ROLE_ARN (deploy/bootstrap.yaml).
+# To run a new request, push a request.json with a new id to main.
+name: eval-aws
+
+on:
+  push:
+    branches: [main]
+    paths: ["eval/request.json"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: write
+
+concurrency: eval-aws
+
+jobs:
+  eval:
+    if: vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the results branch
+        run: |
+          git fetch --depth 1 origin eval-results
+          git worktree add results FETCH_HEAD
+          git -C results checkout -B eval-results
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-central-1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: pip install -e ".[onnx]" "boto3>=1.35"
+
+      # Downloaded reports and their index, rebuilt only when chunking, parsing or embedding code changes
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: eval-data-${{ hashFiles('src/finrag/chunking.py', 'src/finrag/financebench.py', 'src/finrag/index.py', 'src/finrag/dev_eval.py') }}
+
+      - name: Run the request
+        run: python deploy/eval_request.py eval/request.json results
+
+      - name: Push the results
+        if: always()
+        run: |
+          cd results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "eval results for $(python -c 'import json;print(json.load(open("../eval/request.json"))["id"])')"
+          git push origin eval-results

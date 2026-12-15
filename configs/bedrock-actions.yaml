@@ -1,0 +1,20 @@
+# Same as bedrock.yaml, for GitHub Actions: role credentials from OIDC signed with SigV4 (boto3) instead of an API key.
+data_dir: data
+embedder: sentence-transformers/all-MiniLM-L6-v2
+top_k: 10
+hybrid: true
+query_rewrite: glossary
+auto_filter: true
+max_context_chars: 10000
+
+llm_backend: bedrock
+llm_model: eu.amazon.nova-2-lite-v1:0     # EU inference profile; eu.amazon.nova-pro-v1:0 for the comparison
+bedrock_region: eu-central-1
+bedrock_transport: boto3
+max_new_tokens: 400
+temperature: 0.0
+
+agent_max_steps: 6
+agent_impl: native                        # Converse tool calling; "json" = the protocol used with the local models
+cost_cap_usd: 12.0                         # total of results/cost.json, shared by every request (dev-eval passes it too)
+cost_file: results/cost.json

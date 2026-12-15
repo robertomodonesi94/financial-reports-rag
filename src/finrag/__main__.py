@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> None:
     elif args.cmd == "bedrock-ping":
         from .bedrock import BedrockClient, CostMeter
         meter = CostMeter(cap_usd=max(cfg.cost_cap_usd, 0.01), path=args.cost_file)
-        client = BedrockClient(args.model or cfg.llm_model, cfg.bedrock_region, meter, retries=1)
+        client = BedrockClient(args.model or cfg.llm_model, cfg.bedrock_region, meter, retries=1, transport=cfg.bedrock_transport)
         try:
             data = client.converse([{"role": "user", "content": [{"text": "Reply with the word ok."}]}], max_tokens=5)
             print("OK", json.dumps(data["output"]["message"]["content"]), json.dumps(data.get("usage")))
