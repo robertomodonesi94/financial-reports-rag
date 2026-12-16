@@ -23,15 +23,6 @@ Rules:
 4. For every ratio, growth rate, sum or average, call calculate with figures from the search results; do not compute in your head.
 5. Answer exactly the metric the question asks for, with unit and period. Cite in sources only doc ids that appeared in tool results.
 6. If the documents do not contain the answer, call final_answer with the answer "{abstain}".
-7. If the question defines a metric, use its definition. Otherwise use the standard ones:
-   current ratio = current assets / current liabilities; quick ratio = (cash and equivalents + short-term investments
-   + accounts receivable) / current liabilities; working capital = current assets - current liabilities;
-   gross margin = (revenue - cost of sales) / revenue; operating margin = operating income / revenue;
-   EBITDA = operating income + depreciation and amortization; free cash flow = cash from operations - capital
-   expenditure; free cash flow conversion = free cash flow / net income; growth = (new - old) / old;
-   CAGR = (end / start) ** (1 / years) - 1; ROA = net income / average total assets;
-   days payable outstanding = 365 * average accounts payable / cost of sales.
-   Give percentages in percent, and keep the unit and scale the question uses.
 You have at most {max_steps} turns."""
 
 LAST_TURN = "This is your LAST turn: call final_answer now with what you found, or with the abstention sentence."
