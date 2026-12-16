@@ -1,2 +1,2 @@
-{"id": "2026-12-16-iter9-seed-note", "cost_cap": 8.0, "runs": [
- {"name": "seed-note", "split": "dev", "n": 40, "modes": ["agent"], "config": {"agent_seed_note": true}}]}
+{"id": "2026-12-16-test-final", "cost_cap": 12.0, "runs": [
+ {"name": "test", "split": "test", "n": 0, "modes": ["agent", "rag"]}]}
