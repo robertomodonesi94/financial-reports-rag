@@ -13,6 +13,7 @@ ask() returns the hand-written pipeline's Answer, so the evaluation code and met
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -23,6 +24,31 @@ from .rag import SYSTEM_PROMPT, Answer, calculation, extract_citations, final_an
 from .retrieve import Hit
 
 VARIANTS = ("default", "hybrid")
+
+
+def private_nltk_dir() -> str:
+    """LlamaIndex ships NLTK data (stopwords, sentence tokenizer) inside its package folder. On GitHub's runners that
+    folder is writable by other accounts, and recent NLTK refuses to load data from such a place (the run on the test
+    set stopped there). Copy the data, once, to a folder only this user can write and point NLTK_DATA at it, unless
+    NLTK_DATA is already set. Must run before llama_index.core is imported."""
+    import importlib.util
+    import os
+    import shutil
+
+    if "NLTK_DATA" in os.environ:
+        return os.environ["NLTK_DATA"]
+    path = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "finrag" / "nltk_data"
+    path.mkdir(parents=True, exist_ok=True)
+    spec = importlib.util.find_spec("llama_index.core")
+    bundled = Path(spec.origin).parent / "_static" / "nltk_cache" if spec and spec.origin else None
+    if bundled and bundled.is_dir() and not (path / "corpora" / "stopwords").exists():
+        shutil.copytree(bundled, path, dirs_exist_ok=True)
+    for root, dirs, files in os.walk(path):           # private: only this user can change what NLTK loads
+        os.chmod(root, 0o700)
+        for f in files:
+            os.chmod(os.path.join(root, f), 0o600)
+    os.environ["NLTK_DATA"] = str(path)
+    return str(path)
 
 HYBRID_PROMPT = (SYSTEM_PROMPT.replace("numbered sources provided", "numbered sources below")
                  + "\n------\n{context_str}\n------\nQuestion: {query_str}\nAnswer: ")
@@ -69,6 +95,7 @@ def _embedding_adapter(embedder: Embedder):
 class LlamaIndexRAG:
     def __init__(self, index: VectorIndex, embedder: Embedder, llm: LLM, variant: str = "default", top_k: int = 10,
                  max_new_tokens: int = 400, temperature: float = 0.0, vectors: np.ndarray | None = None):
+        private_nltk_dir()
         from llama_index.core import PromptTemplate, VectorStoreIndex
         from llama_index.core.schema import TextNode
 
