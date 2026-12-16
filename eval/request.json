@@ -1,1 +1,1 @@
-{"id": "2026-12-16-baseline-2", "cost_cap": 8.0, "runs": [{"name": "baseline", "split": "dev", "n": 20, "modes": ["agent", "rag"]}]}
+{"id": "2026-12-16-baseline-3", "cost_cap": 8.0, "runs": [{"name": "baseline", "split": "dev", "n": 20, "modes": ["agent", "rag"]}]}

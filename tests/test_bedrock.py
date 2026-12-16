@@ -122,3 +122,31 @@ def test_native_agent_refuses_invented_calculator_inputs_and_gives_up_after_the_
     first = client.sent[1][-1]["content"]
     assert "not in any search result" in first[0]["toolResult"]["content"][0]["json"]["error"]
     assert "LAST turn" in client.sent[2][-1]["content"][-1]["text"]
+
+
+def test_boto3_transport_retries_throttling_only(monkeypatch):
+    monkeypatch.setattr("finrag.bedrock.time.sleep", lambda s: None)
+
+    class Err(Exception):
+        def __init__(self, code):
+            self.response = {"Error": {"Code": code}}
+
+    class Fake:
+        def __init__(self, errors):
+            self.errors, self.calls = list(errors), 0
+
+        def converse(self, **kw):
+            self.calls += 1
+            if self.errors:
+                raise Err(self.errors.pop(0))
+            return {"output": {"message": {"role": "assistant", "content": [{"text": "ok"}]}},
+                    "usage": {"inputTokens": 5, "outputTokens": 1}}
+
+    c = BedrockClient(retries=3)
+    c._boto = Fake(["ThrottlingException", "ThrottlingException"])
+    assert c.converse([{"role": "user", "content": [{"text": "hi"}]}])["usage"]["outputTokens"] == 1
+    assert c._boto.calls == 3
+    c._boto = Fake(["ValidationException"])
+    with pytest.raises(Err):
+        c.converse([{"role": "user", "content": [{"text": "hi"}]}])
+    assert c._boto.calls == 1

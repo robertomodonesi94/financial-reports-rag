@@ -119,7 +119,10 @@ class BedrockClient:
         self._boto = None
         if transport == "boto3":
             import boto3
-            self._boto = boto3.client("bedrock-runtime", region_name=region)
+            from botocore.config import Config
+            # new accounts get low Bedrock quotas: adaptive client-side rate limiting, then our own backoff below
+            self._boto = boto3.client("bedrock-runtime", region_name=region,
+                                      config=Config(retries={"max_attempts": 8, "mode": "adaptive"}))
         # With no key in the environment, a placeholder is sent: in a proxy that holds the key, the proxy replaces it.
         self.token = token or os.environ.get("AWS_BEARER_TOKEN_BEDROCK") or "proxy-injected"
         self.http = session or requests.Session()
@@ -135,7 +138,15 @@ class BedrockClient:
         payload = json.dumps(body)
         self.meter.check(self.model_id, len(payload) // 3 + 50, max_tokens)
         if self._boto is not None:
-            data = self._boto.converse(modelId=self.model_id, **body)
+            for attempt in range(self.retries + 1):
+                try:
+                    data = self._boto.converse(modelId=self.model_id, **body)
+                    break
+                except Exception as e:   # botocore ClientError; only throttling and busy service are retried
+                    code = getattr(e, "response", {}).get("Error", {}).get("Code", "")
+                    if code not in RETRYABLE or attempt == self.retries:
+                        raise
+                    time.sleep(min(2 ** attempt * 5, 60))
             usage = data.get("usage", {})
             self.meter.add(self.model_id, int(usage.get("inputTokens", 0)), int(usage.get("outputTokens", 0)))
             return data
@@ -152,6 +163,9 @@ class BedrockClient:
         usage = data.get("usage", {})
         self.meter.add(self.model_id, int(usage.get("inputTokens", 0)), int(usage.get("outputTokens", 0)))
         return data
+
+
+RETRYABLE = {"ThrottlingException", "ServiceUnavailableException", "ModelNotReadyException", "InternalServerException"}
 
 
 class BedrockLLM:
