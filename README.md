@@ -10,8 +10,10 @@ evidence page for each answer; [Islam et al., 2023](https://arxiv.org/abs/2311.1
 Questions need information extraction from long PDFs, tables and numerical reasoning: a hard, realistic test for a small model.
 
 > **Status (December 2026):** finished as a portfolio project. Results below are measured. With **Amazon Bedrock** (Nova 2 Lite)
-> the tool-using agent beats the RAG pipeline on the test set: **0.48 vs 0.31** right figures (see *Amazon Bedrock and AWS*);
-> it is served by **AWS Lambda**. CI runs the 94 tests and builds and tests the Docker image on every push.
+> the tool-using agent gives the right figure on 48% of the unseen test questions; it is served by **AWS Lambda**. The agent's
+> tools are also served over **MCP**, and **Qdrant** and **LlamaIndex** were measured against the hand-written pipeline (see
+> *MCP server, Qdrant and LlamaIndex*). That comparison found that the scoring rule under-counted the RAG: scored on the whole
+> answer, RAG, LlamaIndex and agent are within 2 questions of 83. CI runs the 106 tests and builds and tests the Docker image on every push.
 
 ## What is in it
 
@@ -26,6 +28,9 @@ Questions need information extraction from long PDFs, tables and numerical reaso
 | `llm.py` | One interface, three backends: local Hugging Face model in 4-bit, any OpenAI-compatible server, scripted fake for tests |
 | `eval/` | Gold dataset format, metrics (document and page hit, number match, abstention...), draft-question generator, comparison of configurations |
 | `api.py` | FastAPI service: `GET /health`, `POST /ask` |
+| `mcp_server.py`, `mcp_client.py` | MCP server for the agent's tools (stdio, Streamable HTTP) and the client the agent uses with `agent_tools: mcp` |
+| `vector_store.py`, `bench_store.py` | Qdrant as the vector store (HNSW, report filter) and its benchmark against the exact index |
+| `llamaindex_rag.py` | The RAG rebuilt with LlamaIndex (documented setup and hybrid), on the same chunks, vectors and LLM client |
 | `bedrock.py`, `native_agent.py` | Amazon Bedrock Converse client with a hard spending cap; agent on native tool calling, with `read_page` and a first search seeded from the RAG retrieval |
 | `deploy/` | CloudFormation bootstrap (OIDC role, ECR, S3, Lambda role), evaluation requests run by GitHub Actions, signed smoke test |
 
@@ -61,7 +66,7 @@ The default model is a 7B instruct model loaded in 4 bit (it fits a free Colab T
 
 ```bash
 pip install -e ".[api,dev]"
-pytest                      # 82 tests: retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
+pytest                      # 106 tests (MCP, Qdrant and LlamaIndex ones need the extras: .[mcp,qdrant,llamaindex]): retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
 ```
 
 Set `embedder: hashing` and `llm_backend: fake` to exercise the whole pipeline offline.
@@ -192,10 +197,13 @@ Bedrock's **native tool calling** (Converse API) instead of the JSON protocol of
 
 | | right figure | false abstention | wrong answers among those given | abstains on unanswerable | cost |
 |---|---|---|---|---|---|
-| RAG (filter + glossary + k=10) | 26/83 (0.31) | 0.25 | 0.57 | 8/8 | $0.25 |
+| RAG (filter + glossary + k=10) | 26/83 (0.31)* | 0.25 | 0.57 | 8/8 | $0.25 |
 | **agent** | **40/83 (0.48)** | 0.19 | 0.43 | 4/8 | $2.01 |
 
-The agent gets 17 figures the RAG misses, the RAG 3 that the agent misses. Citation precision is 1.0 for both: every cited
+\* Scored on the RAG's `Final answer:` line. Scored on the whole answer it is 38/83 (0.46): see the scoring audit in
+*MCP server, Qdrant and LlamaIndex*. The agent's answer is its final text, so both rules give it 40/83.
+
+The agent gets 17 figures the RAG misses, the RAG 3 that the agent misses (final-line scoring). Citation precision is 1.0 for both: every cited
 report is the right one, and no answer cites a source that does not exist. The agent costs about 8 times more ($0.017 per question) and takes about 17 s per question against 2.5 s.
 Its weak point is abstention: it answers 4 of the 8 unanswerable questions.
 
@@ -231,7 +239,108 @@ above 3 questions of gain; on 20 questions, earlier "gains" of one question were
 Problems met on the way, each fixed in the code or the template: Bedrock API keys denied by an organisation policy (moved to IAM
 roles), OIDC subject claims that now carry numeric ids, Bedrock throttling on a new account (adaptive retries), Lambda rejecting
 multi-platform image indexes (`--provenance=false`), ECR access for Lambda (repository policy), and one-hour role sessions that
-expired in the middle of a long evaluation (requests now kept under an hour).
+expired in the middle of a long evaluation (the workflow now downloads and indexes the reports before taking the credentials).
+
+## MCP server, Qdrant and LlamaIndex
+
+Three additions, each measured against what was already there.
+
+### MCP server for the agent's tools
+
+`python -m finrag mcp` serves `list_documents`, `search_corpus`, `get_document_info`, `read_page` and `calculate` over the
+**Model Context Protocol** (official Python SDK, stdio or Streamable HTTP), so any MCP client can use the report corpus:
+
+```bash
+pip install -e ".[onnx,mcp]"
+python -m finrag mcp                                   # stdio: for Claude Desktop, Claude Code, an IDE
+python -m finrag mcp --http --port 8001                # Streamable HTTP at http://127.0.0.1:8001/mcp
+claude mcp add finrag -- python -m finrag mcp          # e.g. register it in Claude Code
+```
+
+The project's own agent can reach its tools the same way (`agent_tools: mcp` or `dev-eval --tools mcp`): it starts the server as a
+subprocess and every tool call becomes an MCP `tools/call`. The server wraps the same `ToolBox`, so nothing else changes.
+
+- **Tests** check that the served tools take the agent's arguments, that every result through MCP equals the local one, and that a
+  whole agent run sends the model exactly the same messages with local and MCP tools (scripted model, `tests/test_mcp.py`).
+- **On Bedrock**, the agent over MCP got 7/17 right figures on the first 20 development questions, against 8/17 for the same
+  configuration with local tools earlier: one question changed, which is the run-to-run noise measured above. Cost $0.33.
+- Tool errors (unknown report, an expression that is not arithmetic) go back to the model as MCP tool errors with their message;
+  a server that fails to start raises an error instead of leaving the agent waiting.
+
+### Qdrant instead of the exact NumPy index
+
+`vector_store: qdrant` keeps the vectors in a **Qdrant** collection (HNSW graph, keyword index on the report id for the per-report
+filter); BM25, fusion, tools and agent do not change. `python -m finrag bench-store` compares the stores on the same chunks and
+vectors with the 40 development questions (no LLM call). All 84 reports, 37,640 chunks, 384-dimensional MiniLM vectors (55 MB):
+
+| store | recall@10 vs exact, all reports | right page in top 10, all reports | right page, given report | search latency p50 / p95 |
+|---|---|---|---|---|
+| NumPy, exact (in process) | 1.00 | 0.40 | 0.78 | 0.9 / 1.3 ms |
+| Qdrant HNSW, `hnsw_ef=128` | 0.99 | 0.40 | 0.78 | 2.9 / 3.7 ms |
+| Qdrant HNSW, `hnsw_ef=16` | **0.82** | **0.33** | 0.78 | 2.3 / 3.2 ms |
+| Qdrant, exact scan | 1.00 | 0.40 | 0.78 | 8.0 / 9.6 ms |
+
+Qdrant 1.20 on the same machine over HTTP; latency is the dense search alone, the question already embedded; build (upload and
+graph) took 7 s.
+
+- **At this scale the exact index is the right choice**: it is three times faster, because Qdrant's HNSW search is a few
+  milliseconds that a local process call does not pay, and it never misses a neighbour. A vector database pays off with millions
+  of vectors, several processes sharing one index, or updates without rebuilding; none applies to 84 reports.
+- **The approximation is a setting to measure, not ignore.** With a narrow search (`hnsw_ef=16`) Qdrant missed 18% of the true
+  nearest chunks, and the right page dropped from 40% to 33% of questions when searching all reports. With `hnsw_ef=128` it
+  matched the exact search.
+- **Filtered search is exact anyway.** Within one report (a few hundred chunks) Qdrant scans the filtered points instead of walking
+  the graph, so all settings tie.
+- **A small collection gets no graph.** With default settings Qdrant built HNSW only for segments above 10 MB: 34,304 of 37,640
+  vectors were in a graph and the rest were scanned. On the 20-report development index (8,912 chunks) no graph was built at all
+  until `indexing_threshold_kb` was lowered: check `indexed_vectors_count` before you measure an ANN index.
+
+### The same RAG with LlamaIndex
+
+`llamaindex_rag.py` rebuilds the RAG with **LlamaIndex** on the same chunks, the same MiniLM vectors and the same Bedrock client
+(adapters for the embedding and the LLM, so the spending cap still applies), to see what a framework changes:
+
+- `llamaindex-default`: what the LlamaIndex documentation suggests for cited answers, a `VectorStoreIndex` with dense retrieval of
+  10 chunks and `CitationQueryEngine` with its own prompt;
+- `llamaindex-hybrid`: LlamaIndex components set up like this project, dense + BM25 fused by rank (`QueryFusionRetriever`) and this
+  project's prompt (abstention sentence, `Calculation:` line computed by the code, `Final answer:` line).
+
+**Development set (40 questions, 34 with a figure, the right report given)**
+
+| | right page among the 10 chunks | right figure (harness) | right figure, whole answer scored | false abstention | cost |
+|---|---|---|---|---|---|
+| this project's RAG | 0.78 | 15/34 | 18/34 | 0.15 | $0.09 |
+| LlamaIndex, documented setup | 0.62 | 17/34 | 17/34 | 0.03 | $0.09 |
+| LlamaIndex, hybrid + this prompt | 0.65 | 15/34 | 18/34 | 0.13 | $0.10 |
+
+The harness scores the `Final answer:` line when there is one; LlamaIndex's own prompt has none, so its whole answer is scored,
+which is more lenient. Scored the same way (whole answer), the three tie within the noise of 3 questions. One LlamaIndex
+question failed on an NLTK data download (counted as not answered; fixed before the test run).
+
+**Test set (118 questions, run once; the RAG and agent rows are the test runs of 16 December)**
+
+| | right figure, final line scored | right figure, whole answer scored | false abstention | abstains on unanswerable | cost |
+|---|---|---|---|---|---|
+| this project's RAG | 26/83 | 38/83 | 0.25 | 8/8 | $0.25 |
+| LlamaIndex, documented setup | (no final line) | 39/83 | 0.05 | 1/8 | $0.26 |
+| agent | 40/83 | 40/83 | 0.19 | 4/8 | $2.01 |
+
+**Scoring audit.** Comparing with LlamaIndex, which writes no `Final answer:` line, showed that scoring only that line
+under-scores the RAG. 12 of its test answers are right on the whole text and wrong on the final line; of the 8 checked by hand,
+6 are right answers: a final line that says only "Yes" or "Operating activities" while the figure is in the answer, and
+"USD 2018 million", which the number parser skips as a year. Scored on the whole answer, the RAG, LlamaIndex and the agent are
+within 2 questions of each other (38, 39 and 40 of 83). That rule is lenient in its turn (any figure in a long answer can match),
+so the truth lies between the two columns, but **the agent's lead over the RAG (0.48 against 0.31, above) is mostly scoring**.
+What clearly differs is abstention: the RAG abstains on all 8 unanswerable questions and on a quarter of the answerable ones,
+LlamaIndex's documented setup answers almost everything, including 7 of the 8 unanswerable questions.
+
+- **The hand-written retrieval ranks better, but the RAG then gives the model less**: on the development questions the right page
+  is among its 10 chunks for 78% of the questions against 62-65% (glossary search with the line-item names, 20 candidates per
+  retriever before fusion instead of 10). The RAG then cuts its sources to 10,000 characters, LlamaIndex passes all 10 chunks:
+  among the sources the model actually read on the test set, the right page is there for 63% (RAG) and 67% (LlamaIndex).
+- **The documented setup almost never abstains** (1 question in 40), because its prompt has no abstention rule.
+- LlamaIndex took about 150 lines of adapters and wiring, and hides decisions that matter here: what goes into the prompt, how
+  many candidates are fused, what counts as "no answer". Writing the pipeline by hand made each of them visible and measurable.
 
 ## API and Docker
 
@@ -274,7 +383,9 @@ If the index was built with a sentence-transformers model, build the image with 
 
 - A free T4 has ~15 GB: the sources given to the model are capped (`max_context_chars`, ~3-4k tokens); with k=10 the lowest-ranked chunks may be cut.
 - Row rebuilding assumes one table per row band: multi-column pages or rotated tables can still be mixed up.
-- Exact cosine search over tens of thousands of chunks; a vector database is not needed at this scale.
+- Exact cosine search over 37,640 chunks: measured against Qdrant, a vector database does not pay off at this scale (see above).
+- The number parser skips bare years (1990-2035), so "USD 2018 million" is not read as a figure; and scoring only the
+  `Final answer:` line misses right answers stated briefly there. Compare systems with the same scoring rule.
 - `number_match` checks only the first figure of the gold answer; `f1` under-scores paraphrases. Read the answers.
 - A 7B model in 4 bit follows the agent's JSON protocol imperfectly: failures are logged as `invalid` steps.
 - Bedrock results vary from run to run even at temperature 0: differences of a few questions on 40 are noise.
