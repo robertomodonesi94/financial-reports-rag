@@ -50,7 +50,7 @@ def test_client_sends_bearer_key_and_tool_config_and_records_usage(monkeypatch):
     c = BedrockClient(session=s)
     c.converse([{"role": "user", "content": [{"text": "hello"}]}], [{"text": "sys"}], tools=TOOL_SPECS[:1], max_tokens=50)
     req = s.requests[0]
-    assert req["url"] == "https://bedrock-runtime.eu-central-1.amazonaws.com/model/eu.amazon.nova-2-lite-v1:0/converse"
+    assert req["url"] == "https://bedrock-runtime.eu-north-1.amazonaws.com/model/eu.amazon.nova-2-lite-v1:0/converse"
     assert req["headers"]["Authorization"] == "Bearer test-key"
     assert req["body"]["toolConfig"]["tools"][0]["toolSpec"]["name"] == "list_documents"
     assert req["body"]["inferenceConfig"] == {"maxTokens": 50, "temperature": 0.0}

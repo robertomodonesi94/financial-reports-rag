@@ -15,7 +15,7 @@ import requests
 
 from .llm import Message
 
-# USD per 1,000 tokens (input, output), on-demand, from the AWS price list for eu-central-1, checked on 2026-12-09.
+# USD per 1,000 tokens (input, output), on-demand, from the AWS price list (EU), checked on 2026-12-09.
 # The eu.* inference profiles route the request to EU regions only.
 PRICES_PER_1K = {
     "eu.amazon.nova-2-lite-v1:0": (0.000429, 0.003597),
@@ -109,7 +109,7 @@ class BedrockClient:
     """POST /model/{modelId}/converse. Estimates the worst-case cost before each call (prompt size in characters / 3
     as tokens, plus max_tokens) and stops before the cap; records the real cost from the usage Bedrock returns."""
 
-    def __init__(self, model_id: str = DEFAULT_MODEL, region: str = "eu-central-1", meter: CostMeter | None = None,
+    def __init__(self, model_id: str = DEFAULT_MODEL, region: str = "eu-north-1", meter: CostMeter | None = None,
                  token: str | None = None, timeout: int = 120, retries: int = 4, session: requests.Session | None = None,
                  transport: str = "https"):
         self.model_id, self.region, self.timeout, self.retries = model_id, region, timeout, retries

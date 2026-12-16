@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >
-  finrag bootstrap, created once by hand in eu-central-1: budget alerts, GitHub Actions deploy role (OIDC, no stored keys),
+  finrag bootstrap, created once by hand in eu-north-1: budget alerts, GitHub Actions deploy role (OIDC, no stored keys),
   ECR repository, S3 bucket for the index, IAM role and log group of the Lambda function. The function itself is created
   by .github/workflows/deploy-aws.yml.
 

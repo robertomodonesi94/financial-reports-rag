@@ -38,7 +38,7 @@ jobs:
       - name: Lambda image starts (Bedrock config, ONNX embedder baked in, no AWS call)
         run: |
           docker build -f Dockerfile.lambda -t finrag-lambda .
-          docker run -d --name finrag-lambda -p 8081:8080 -v "$PWD/data:/tmp/data" -e AWS_DEFAULT_REGION=eu-central-1 finrag-lambda
+          docker run -d --name finrag-lambda -p 8081:8080 -v "$PWD/data:/tmp/data" -e AWS_DEFAULT_REGION=eu-north-1 finrag-lambda
           for i in $(seq 1 30); do curl -sf localhost:8081/health && break; sleep 2; done
           curl -sf localhost:8081/health | grep -q '"documents":1'
           docker run --rm --entrypoint python finrag-lambda -c "from finrag.index import OnnxEmbedder; print(OnnxEmbedder().dim)"

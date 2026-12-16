@@ -1,4 +1,4 @@
-# Deploys the API to AWS Lambda (container image) in eu-central-1. Runs only once the repository variable AWS_ROLE_ARN is set
+# Deploys the API to AWS Lambda (container image) in eu-north-1. Runs only once the repository variable AWS_ROLE_ARN is set
 # (output DeployRoleArn of deploy/bootstrap.yaml). No AWS keys are stored in GitHub: the job gets short-lived credentials
 # through OIDC, and the role only trusts the main branch of this repository.
 name: deploy-aws
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      AWS_REGION: eu-central-1
+      AWS_REGION: eu-north-1
       STACK: finrag-bootstrap
       FUNCTION: finrag-api
     steps:
@@ -30,7 +30,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: eu-central-1
+          aws-region: eu-north-1
 
       - name: Read the bootstrap stack outputs
         run: |

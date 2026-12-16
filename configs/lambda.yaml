@@ -9,7 +9,7 @@ max_context_chars: 10000
 
 llm_backend: bedrock
 llm_model: eu.amazon.nova-2-lite-v1:0
-bedrock_region: eu-central-1
+bedrock_region: eu-north-1
 bedrock_transport: boto3
 max_new_tokens: 400
 temperature: 0.0

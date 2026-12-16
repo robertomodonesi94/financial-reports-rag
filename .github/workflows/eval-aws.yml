@@ -32,7 +32,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: eu-central-1
+          aws-region: eu-north-1
 
       - uses: actions/setup-python@v5
         with:
