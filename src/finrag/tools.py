@@ -86,6 +86,16 @@ class ToolBox:
              "all rows), from a doc_id and page given by search_corpus.", "args": {"doc_id": "string", "page": "integer"}},
         ]
 
+    def search(self, query: str, k: int, doc_ids: list[str] | None = None) -> list[dict]:
+        """The search behind search_corpus, with no cap on k (the agent's first search uses the RAG's top_k)."""
+        queries = [query]
+        if self.glossary:
+            extra = expand_glossary(query)
+            if extra:
+                queries.append(query + " " + extra)
+        return [{"doc_id": h.chunk.doc_id, "page": h.chunk.page + 1, "title": h.chunk.title, "chunk_id": h.chunk.id,
+                 "snippet": h.chunk.text[:self.snippet_chars]} for h in self.retriever.search_multi(queries, k, doc_ids=doc_ids)]
+
     def _doc(self, args: dict) -> str:
         doc_id = str(args.get("doc_id", "")).strip()
         if doc_id not in self.docs:
@@ -99,14 +109,7 @@ class ToolBox:
             if not query:
                 raise ToolError("search_corpus needs a non-empty 'query'")
             k = max(1, min(int(args.get("k", 4)), 8))
-            doc_ids = [self._doc(args)] if args.get("doc_id") else self.scope
-            queries = [query]
-            if self.glossary:
-                extra = expand_glossary(query)
-                if extra:
-                    queries.append(query + " " + extra)
-            return [{"doc_id": h.chunk.doc_id, "page": h.chunk.page + 1, "title": h.chunk.title, "chunk_id": h.chunk.id,
-                     "snippet": h.chunk.text[:self.snippet_chars]} for h in self.retriever.search_multi(queries, k, doc_ids=doc_ids)]
+            return self.search(query, k, [self._doc(args)] if args.get("doc_id") else self.scope)
         if name == "get_document_info":
             doc_id = self._doc(args)
             d = self.docs[doc_id]

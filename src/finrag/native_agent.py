@@ -68,8 +68,12 @@ def tool_result(tool_use_id: str, result: object, error: bool = False) -> dict:
 
 class NativeAgent:
     def __init__(self, client: ConverseClient, toolbox: ToolBox, max_steps: int = 6, max_new_tokens: int = 400,
-                 temperature: float = 0.0, auto_filter: bool = False, max_repeats: int = 2, max_result_chars: int = 6000):
+                 temperature: float = 0.0, auto_filter: bool = False, max_repeats: int = 2, max_result_chars: int = 6000,
+                 seed_k: int = 0, seed_chars: int = 10000):
+        """seed_k > 0: before the first turn, search the question itself with the RAG's k and hand the result over as a
+        search_corpus call, so the agent starts from what the RAG pipeline would read (seed_chars bounds its size)."""
         self.client, self.toolbox = client, toolbox
+        self.seed_k, self.seed_chars = seed_k, seed_chars
         self.max_steps, self.max_new_tokens, self.temperature = max_steps, max_new_tokens, temperature
         self.auto_filter, self.max_repeats, self.max_result_chars = auto_filter, max_repeats, max_result_chars
 
@@ -86,6 +90,19 @@ class NativeAgent:
         observed: list[float] = []
         calc_results: list[float] = []
         rejections = 0
+        if self.seed_k:
+            args = {"query": question, "k": self.seed_k}
+            hits = self.toolbox.search(question, self.seed_k, self.toolbox.scope)
+            _collect_ids(hits, seen)
+            observed.extend(abs(x) for x in numbers(json.dumps(hits)))
+            called.add("search_corpus" + json.dumps(args, sort_keys=True))
+            steps.append({"type": "tool", "tool": "search_corpus", "args": args, "result_preview": json.dumps(hits)[:300],
+                          "seed": True})
+            preview = json.dumps(hits)
+            result: object = hits if len(preview) <= self.seed_chars else {"truncated": preview[:self.seed_chars]}
+            messages += [{"role": "assistant", "content": [{"toolUse": {"toolUseId": "seed", "name": "search_corpus",
+                                                                        "input": args}}]},
+                         {"role": "user", "content": [tool_result("seed", result)]}]
 
         def finish(answer: str, sources: list) -> AgentResult:
             cited = {str(s) for s in sources if isinstance(s, (str, int))} | set(_DOC_ID.findall(answer))

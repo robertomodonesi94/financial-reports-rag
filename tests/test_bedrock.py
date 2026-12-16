@@ -108,6 +108,16 @@ def test_native_agent_searches_calculates_and_answers(retriever, docs):
     assert result["toolUseId"] == "t1" and "results" in result["content"][0]["json"]
 
 
+def test_native_agent_can_start_from_a_search_of_the_question(retriever, docs):
+    client = ScriptedConverse([[use(1, "final_answer", answer="Capex was $1,577 million in 2022.", sources=["ACME_2022_10K"])]])
+    r = NativeAgent(client, ToolBox(retriever, docs), seed_k=3).run("ACME capital expenditure 2022?", doc_ids=["ACME_2022_10K"])
+    first = client.sent[0]
+    assert [m["role"] for m in first] == ["user", "assistant", "user"]
+    assert first[1]["content"][0]["toolUse"]["input"] == {"query": "ACME capital expenditure 2022?", "k": 3}
+    assert first[2]["content"][0]["toolResult"]["toolUseId"] == "seed"
+    assert r.finished and "1,577" in r.answer and r.steps[0].get("seed") is True   # the seeded figures count as seen
+
+
 def test_native_agent_sends_back_ungrounded_answers_and_repeats(retriever, docs):
     client = ScriptedConverse([
         [use(1, "search_corpus", query="capital expenditure")],
