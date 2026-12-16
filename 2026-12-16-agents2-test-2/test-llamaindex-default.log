@@ -1,0 +1,33 @@
+  10/118 questions
+  20/118 questions
+  30/118 questions
+  40/118 questions
+  50/118 questions
+  60/118 questions
+  70/118 questions
+  80/118 questions
+  90/118 questions
+  100/118 questions
+  110/118 questions
+  118/118 questions
+llamaindex-default: {"n_answerable": 110, "n_unanswerable": 8, "doc_hit": 1.0, "page_hit": 0.673, "number_match": 0.47, "f1": 0.118, "citation_precision": 1.0, "false_abstention": 0.045, "wrong_answer_rate": 0.506, "abstention_accuracy": 0.125, "invalid_citation_rate": 0.0, "errors": 0, "seconds": 303, "cost_usd": 0.2615}
+{
+ "llamaindex-default": {
+  "n_answerable": 110,
+  "n_unanswerable": 8,
+  "doc_hit": 1.0,
+  "page_hit": 0.673,
+  "number_match": 0.47,
+  "f1": 0.118,
+  "citation_precision": 1.0,
+  "false_abstention": 0.045,
+  "wrong_answer_rate": 0.506,
+  "abstention_accuracy": 0.125,
+  "invalid_citation_rate": 0.0,
+  "errors": 0,
+  "seconds": 303,
+  "cost_usd": 0.2615
+ }
+}
+cost of this run: 0.2615 USD; total 8.5881 of 9.2
+[0;93m2026-12-16 23:28:06.478941196 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
