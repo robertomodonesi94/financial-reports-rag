@@ -13,7 +13,7 @@ dependencies = ["numpy>=1.24", "pyyaml>=6.0", "requests>=2.31", "pymupdf>=1.24"]
 
 [project.optional-dependencies]
 ml = ["sentence-transformers>=2.7", "transformers>=4.41", "accelerate>=0.30", "bitsandbytes>=0.43", "torch"]
-onnx = ["onnxruntime>=1.17", "tokenizers>=0.15"]   # MiniLM on CPU without torch (Bedrock runs, API image)
+onnx = ["onnxruntime>=1.17", "tokenizers>=0.15,<1"]   # MiniLM on CPU without torch (Bedrock runs, API image)
 api = ["fastapi>=0.110", "uvicorn>=0.29", "pydantic>=2.5"]
 dev = ["pytest>=8.0", "httpx>=0.27"]
 
