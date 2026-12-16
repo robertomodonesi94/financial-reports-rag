@@ -1,0 +1,23 @@
+  10/20 questions
+  20/20 questions
+agent: {"n_answerable": 20, "n_unanswerable": 0, "doc_hit": null, "page_hit": null, "number_match": 0.118, "f1": 0.114, "citation_precision": 1.0, "false_abstention": 0.4, "wrong_answer_rate": 0.818, "abstention_accuracy": null, "invalid_citation_rate": 0.0, "errors": 0, "seconds": 418, "cost_usd": 0.2775}
+{
+ "agent": {
+  "n_answerable": 20,
+  "n_unanswerable": 0,
+  "doc_hit": null,
+  "page_hit": null,
+  "number_match": 0.118,
+  "f1": 0.114,
+  "citation_precision": 1.0,
+  "false_abstention": 0.4,
+  "wrong_answer_rate": 0.818,
+  "abstention_accuracy": null,
+  "invalid_citation_rate": 0.0,
+  "errors": 0,
+  "seconds": 418,
+  "cost_usd": 0.2775
+ }
+}
+cost of this run: 0.2775 USD; total 2.4935 of 8.0
+[0;93m2026-12-16 17:48:03.949481854 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
