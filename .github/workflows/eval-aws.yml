@@ -29,6 +29,11 @@ jobs:
           git worktree add results FETCH_HEAD
           git -C results checkout -B eval-results
 
+      - name: OIDC claims that AWS checks (sub, aud, iss; the token itself is not printed)
+        run: |
+          curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" \
+            | python3 -c "import sys, json, base64; p = json.load(sys.stdin)['value'].split('.')[1]; c = json.loads(base64.urlsafe_b64decode(p + '=' * (-len(p) % 4))); print({k: c.get(k) for k in ('sub', 'aud', 'iss', 'ref', 'repository')})"
+
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
