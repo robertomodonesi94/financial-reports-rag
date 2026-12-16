@@ -15,6 +15,7 @@ dependencies = ["numpy>=1.24", "pyyaml>=6.0", "requests>=2.31", "pymupdf>=1.24"]
 ml = ["sentence-transformers>=2.7", "transformers>=4.41", "accelerate>=0.30", "bitsandbytes>=0.43", "torch"]
 onnx = ["onnxruntime>=1.17", "tokenizers>=0.15,<1"]   # MiniLM on CPU without torch (Bedrock runs, API image)
 api = ["fastapi>=0.110", "uvicorn>=0.29", "pydantic>=2.5"]
+mcp = ["mcp>=2.3,<3"]                  # MCP server for the agent's tools (python -m finrag mcp) and the agent's MCP client
 dev = ["pytest>=8.0", "httpx>=0.27"]
 
 [tool.setuptools.packages.find]

@@ -44,7 +44,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install
-        run: pip install -e ".[onnx]" "boto3>=1.35"
+        run: pip install -e ".[onnx,mcp]" "boto3>=1.35"
 
       # Downloaded reports and their index, rebuilt only when chunking, parsing or embedding code changes
       - uses: actions/cache@v4

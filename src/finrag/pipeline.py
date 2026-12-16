@@ -95,7 +95,13 @@ class Pipeline:
 
     def agent(self, **overrides):
         cfg = replace(self.cfg, **overrides) if overrides else self.cfg
-        toolbox = ToolBox(self.retriever(**overrides), self.docs, glossary=cfg.query_rewrite == "glossary")
+        if cfg.agent_tools == "mcp":           # the same tools, served by `python -m finrag mcp` in a subprocess
+            from .mcp_client import McpToolBox
+            toolbox = McpToolBox.stdio(cfg, self.docs)
+        elif cfg.agent_tools == "local":
+            toolbox = ToolBox(self.retriever(**overrides), self.docs, glossary=cfg.query_rewrite == "glossary")
+        else:
+            raise ValueError(f"agent_tools must be 'local' or 'mcp', got '{cfg.agent_tools}'")
         if cfg.agent_impl == "native":
             from .native_agent import NativeAgent
             client = getattr(self.llm, "client", None)

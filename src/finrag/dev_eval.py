@@ -61,7 +61,7 @@ def run(cfg: Config, n: int = 20, modes: tuple[str, ...] = ("agent",), log: Call
     meter = getattr(getattr(pipe.llm, "client", None), "meter", None)
     start_usd = meter.spent_usd if meter else 0.0
     report: dict = {"date": time.strftime("%Y-%m-%d %H:%M"), "model": cfg.llm_model, "backend": cfg.llm_backend,
-                    "agent_impl": cfg.agent_impl, "split": split, "questions": len(dev), "settings": {**SETTINGS, "scope": "per_doc"},
+                    "agent_impl": cfg.agent_impl, "agent_tools": cfg.agent_tools, "split": split, "questions": len(dev), "settings": {**SETTINGS, "scope": "per_doc"},
                     "embedder": pipe.index.embedder_name, "results": {}}
     for mode in modes:
         t0 = time.time()

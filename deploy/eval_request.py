@@ -2,7 +2,7 @@
 writes everything under results/<id>/, which the workflow pushes to the eval-results branch.
 
 request.json: {"id": "...", "cost_cap": 12.0, "runs": [{"name": "...", "split": "dev", "n": 20,
-               "modes": ["agent", "rag"], "model": null, "impl": null, "config": {"bedrock_top_k": 1}}]}
+               "modes": ["agent", "rag"], "model": null, "impl": null, "tools": null, "config": {"bedrock_top_k": 1}}]}
 "config" overrides values of configs/bedrock-actions.yaml for that run only.
 The role's credentials last at most one hour (MaxSessionDuration in bootstrap.yaml): keep a request under that, and
 put the short runs first.
@@ -49,6 +49,8 @@ def main(request: str = "eval/request.json", results: str = "results") -> int:
                 args += ["--model", run["model"]]
             if run.get("impl"):
                 args += ["--impl", run["impl"]]
+            if run.get("tools"):
+                args += ["--tools", run["tools"]]
             config = CONFIG
             if run.get("config"):
                 import yaml

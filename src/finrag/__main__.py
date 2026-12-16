@@ -71,8 +71,14 @@ def main(argv: list[str] | None = None) -> None:
     d.add_argument("--split", choices=["dev", "test"], default="dev", help="test: report once, at the end (indexes all reports)")
     d.add_argument("--model", help="override llm_model, e.g. eu.amazon.nova-pro-v1:0")
     d.add_argument("--impl", choices=["json", "native"], help="override agent_impl")
+    d.add_argument("--tools", choices=["local", "mcp"], help="override agent_tools (mcp: the agent calls the MCP server)")
     d.add_argument("--cost-file", help="override cost_file (total spend kept across runs)")
     d.add_argument("--cost-cap", type=float, help="override cost_cap_usd")
+
+    s = sub.add_parser("mcp", help="serve the agent's tools over the Model Context Protocol (stdio by default)")
+    s.add_argument("--http", action="store_true", help="Streamable HTTP at http://HOST:PORT/mcp instead of stdio")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8001)
 
     b = sub.add_parser("bedrock-ping", help="one tiny Bedrock call: checks the API key and the model access (cost ~0)")
     b.add_argument("--model", default=None)
@@ -109,12 +115,15 @@ def main(argv: list[str] | None = None) -> None:
         from dataclasses import replace
 
         from .dev_eval import run
-        over = {"llm_model": args.model, "agent_impl": args.impl, "cost_file": args.cost_file, "cost_cap_usd": args.cost_cap}
+        over = {"llm_model": args.model, "agent_impl": args.impl, "agent_tools": args.tools, "cost_file": args.cost_file, "cost_cap_usd": args.cost_cap}
         cfg = replace(cfg, **{k: v for k, v in over.items() if v is not None})
         report = run(cfg, args.n, tuple(args.mode or ["agent"]), out=args.out, split=args.split)
         print(json.dumps({m: r["summary"] for m, r in report["results"].items()}, indent=1))
         if "cost_usd" in report:
             print(f"cost of this run: {report['cost_usd']} USD; total {report['meter']['spent_usd']} of {report['meter']['cap_usd']}")
+    elif args.cmd == "mcp":
+        from .mcp_server import serve
+        serve(cfg, http=args.http, host=args.host, port=args.port)
     elif args.cmd == "bedrock-ping":
         from .bedrock import BedrockClient, CostMeter
         meter = CostMeter(cap_usd=max(cfg.cost_cap_usd, 0.01), path=args.cost_file)

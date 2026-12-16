@@ -34,6 +34,7 @@ class Config:
     agent_seed_k: int = 0         # native agent: >0 = start from a search of the question with this k (the RAG's top_k)
     agent_seed_note: bool = False # with agent_seed_k: tell the agent to answer from that search when it already suffices
     agent_impl: str = "json"      # json: the model writes one JSON object per turn | native: Bedrock tool calling
+    agent_tools: str = "local"    # local: tools called in-process | mcp: through the MCP server (python -m finrag mcp)
     # Amazon Bedrock (llm_backend: bedrock); llm_model is then a model or inference profile id, e.g. eu.amazon.nova-2-lite-v1:0
     bedrock_region: str = "eu-north-1"
     bedrock_transport: str = "https"   # https: Bedrock API key (Bearer) | boto3: IAM credentials (Lambda)
