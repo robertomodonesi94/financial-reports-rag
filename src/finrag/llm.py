@@ -127,7 +127,7 @@ def get_llm(cfg: Config) -> LLM:
     if cfg.llm_backend == "bedrock":
         from .bedrock import BedrockClient, BedrockLLM, CostMeter
         meter = CostMeter(cfg.cost_cap_usd, cfg.cost_file or None)
-        return BedrockLLM(BedrockClient(cfg.llm_model, cfg.bedrock_region, meter, transport=cfg.bedrock_transport))
+        return BedrockLLM(BedrockClient(cfg.llm_model, cfg.bedrock_region, meter, transport=cfg.bedrock_transport, top_k=cfg.bedrock_top_k))
     if cfg.llm_backend == "fake":
         return FakeLLM(fn=lambda _m: ABSTAIN_TEXT)
     raise ValueError(f"Unknown llm_backend: {cfg.llm_backend}")

@@ -55,6 +55,13 @@ def test_client_sends_bearer_key_and_tool_config_and_records_usage(monkeypatch):
     assert req["body"]["toolConfig"]["tools"][0]["toolSpec"]["name"] == "list_documents"
     assert req["body"]["inferenceConfig"] == {"maxTokens": 50, "temperature": 0.0}
     assert c.meter.calls == 1 and c.meter.input_tokens == 1000
+    assert "additionalModelRequestFields" not in req["body"]
+
+
+def test_client_sends_top_k_for_greedy_decoding():
+    s = FakeSession([reply([{"text": "hi"}])])
+    BedrockClient(session=s, top_k=1).converse([{"role": "user", "content": [{"text": "hello"}]}])
+    assert s.requests[0]["body"]["additionalModelRequestFields"] == {"inferenceConfig": {"topK": 1}}
 
 
 def test_client_retries_when_throttled(monkeypatch):

@@ -35,6 +35,7 @@ class Config:
     # Amazon Bedrock (llm_backend: bedrock); llm_model is then a model or inference profile id, e.g. eu.amazon.nova-2-lite-v1:0
     bedrock_region: str = "eu-north-1"
     bedrock_transport: str = "https"   # https: Bedrock API key (Bearer) | boto3: IAM credentials (Lambda)
+    bedrock_top_k: int = 0             # >0: sample only from the top k tokens (1 = greedy; temperature 0 alone still varies)
     cost_cap_usd: float = 2.0     # calls stop before the total spend could pass this
     cost_file: str = ""           # JSON file that keeps the total across runs ("" = this run only)
 

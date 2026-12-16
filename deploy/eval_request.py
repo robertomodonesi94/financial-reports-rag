@@ -2,7 +2,8 @@
 writes everything under results/<id>/, which the workflow pushes to the eval-results branch.
 
 request.json: {"id": "...", "cost_cap": 12.0, "runs": [{"name": "...", "split": "dev", "n": 20,
-               "modes": ["agent", "rag"], "model": null, "impl": null}]}
+               "modes": ["agent", "rag"], "model": null, "impl": null, "config": {"bedrock_top_k": 1}}]}
+"config" overrides values of configs/bedrock-actions.yaml for that run only.
 A Bedrock ping always runs first; with no runs, the request only checks that the role can call Bedrock.
 The total spend lives in results/cost.json, shared by every request, so the cap holds across runs.
 """
@@ -16,8 +17,8 @@ CONFIG = "configs/bedrock-actions.yaml"
 ACCOUNT = re.compile(r"\b\d{12}\b")          # no AWS account id in the public results
 
 
-def sh(args: list[str], log: Path) -> int:
-    p = subprocess.run([sys.executable, "-m", "finrag", "--config", CONFIG, *args], capture_output=True, text=True, check=False)
+def sh(args: list[str], log: Path, config: str = CONFIG) -> int:
+    p = subprocess.run([sys.executable, "-m", "finrag", "--config", config, *args], capture_output=True, text=True, check=False)
     log.write_text(ACCOUNT.sub("<account>", p.stdout + p.stderr[-4000:]), encoding="utf-8")
     print(log.read_text(encoding="utf-8")[-1500:])
     return p.returncode
@@ -46,7 +47,13 @@ def main(request: str = "eval/request.json", results: str = "results") -> int:
                 args += ["--model", run["model"]]
             if run.get("impl"):
                 args += ["--impl", run["impl"]]
-            status["runs"][name] = sh(args, out / f"{name}.log")
+            config = CONFIG
+            if run.get("config"):
+                import yaml
+                cfg = yaml.safe_load(Path(CONFIG).read_text(encoding="utf-8")) | run["config"]
+                config = str(out / f"{name}-config.yaml")
+                Path(config).write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+            status["runs"][name] = sh(args, out / f"{name}.log", config)
     for f in out.glob("*.json"):                 # the reports quote error messages: mask account ids there too
         f.write_text(ACCOUNT.sub("<account>", f.read_text(encoding="utf-8")), encoding="utf-8")
     (out / "status.json").write_text(json.dumps(status, indent=1), encoding="utf-8")

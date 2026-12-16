@@ -111,8 +111,9 @@ class BedrockClient:
 
     def __init__(self, model_id: str = DEFAULT_MODEL, region: str = "eu-north-1", meter: CostMeter | None = None,
                  token: str | None = None, timeout: int = 120, retries: int = 4, session: requests.Session | None = None,
-                 transport: str = "https"):
+                 transport: str = "https", top_k: int = 0):
         self.model_id, self.region, self.timeout, self.retries = model_id, region, timeout, retries
+        self.top_k = top_k
         self.meter = meter or CostMeter()
         self.meter.price(model_id)                                   # unknown price: refuse at once
         # transport "boto3": IAM role credentials signed with SigV4, e.g. inside Lambda, where there is no API key
@@ -135,6 +136,8 @@ class BedrockClient:
             body["system"] = system
         if tools:
             body["toolConfig"] = {"tools": [{"toolSpec": t} for t in tools]}
+        if self.top_k:   # Nova reads topK from the model-specific fields of Converse
+            body["additionalModelRequestFields"] = {"inferenceConfig": {"topK": self.top_k}}
         payload = json.dumps(body)
         self.meter.check(self.model_id, len(payload) // 3 + 50, max_tokens)
         if self._boto is not None:
