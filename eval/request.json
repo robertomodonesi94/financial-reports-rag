@@ -1,3 +1,2 @@
-{"id": "2026-12-16-iter6-greedy-twice", "cost_cap": 8.0, "runs": [
- {"name": "greedy-a", "split": "dev", "n": 20, "modes": ["agent"], "config": {"bedrock_top_k": 1}},
- {"name": "greedy-b", "split": "dev", "n": 20, "modes": ["agent"], "config": {"bedrock_top_k": 1}}]}
+{"id": "2026-12-16-iter7-dev40-best", "cost_cap": 8.0, "runs": [
+ {"name": "dev40", "split": "dev", "n": 40, "modes": ["agent", "rag"]}]}
