@@ -1,1 +1,3 @@
-{"id": "2026-12-16-closed", "cost_cap": 12.0, "runs": []}
+{"id": "2026-12-16-agents2-dev", "cost_cap": 9.2, "runs": [
+ {"name": "dev40-rag-llamaindex", "split": "dev", "n": 40, "modes": ["rag", "llamaindex-default", "llamaindex-hybrid"]},
+ {"name": "dev20-agent-mcp", "split": "dev", "n": 20, "modes": ["agent"], "tools": "mcp"}]}
