@@ -35,7 +35,11 @@ def main(base: str) -> int:
         print(f"::error::ask {r.status_code}: {r.text[:300]}")
         return 1
     ans = r.json()
-    print(f"::notice::ask (3M FY2018 capex, gold 1577): {ans.get('answer', '')[:250]}")
+    text = ans.get("text") or ans.get("answer") or ""   # RAG answers carry "text", agent answers "answer"
+    if not text:
+        print(f"::error::ask returned no answer: {json.dumps(ans)[:300]}")
+        return 1
+    print(f"::notice::ask (3M FY2018 capex, gold 1577): {text[:250]}")
     return 0
 
 
