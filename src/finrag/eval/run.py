@@ -81,8 +81,8 @@ def run_agent(ex: dict, agent, scope: str = "shared") -> dict:
 
 
 def evaluate(examples: list[dict], pipeline: Pipeline, mode: str = "rag", scope: str = "shared", log=None, **overrides) -> dict:
-    if mode == "retrieval":
-        rag = pipeline.rag(**overrides)
+    if mode.startswith("retrieval"):            # retrieval, retrieval-llamaindex-default, retrieval-llamaindex-hybrid
+        rag = pipeline.rag(**overrides) if mode == "retrieval" else pipeline.llamaindex(mode.rsplit("-", 1)[1], **overrides)
         rows = [run_retrieval(ex, rag, scope) for ex in examples if ex["type"] != "unanswerable"]
         return {"summary": summarize_retrieval(rows), "rows": rows}
     if mode == "rag":

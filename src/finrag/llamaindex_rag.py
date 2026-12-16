@@ -74,6 +74,11 @@ class LlamaIndexRAG:
 
         if variant not in VARIANTS:
             raise ValueError(f"variant must be one of {VARIANTS}, got '{variant}'")
+        from llama_index.core.utils import globals_helper
+
+        # NLTK stopwords and sentence tokenizer, downloaded on first use: load them now, so a failed download stops
+        # the run here instead of failing one question in the middle (it happened once on the dev run)
+        _ = globals_helper.stopwords, globals_helper.punkt_tokenizer
         self.variant, self.top_k = variant, top_k
         self.chunks = {c.id: c for c in index.chunks}
         matrix = vectors if vectors is not None else index.matrix

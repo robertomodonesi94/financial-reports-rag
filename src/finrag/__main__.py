@@ -66,8 +66,10 @@ def main(argv: list[str] | None = None) -> None:
     d = sub.add_parser("dev-eval", help="dev questions only: download and index just their reports, then evaluate "
                                          "(best variant, per_doc); used with Bedrock in CPU-only sessions")
     d.add_argument("--n", type=int, default=20, help="first N dev questions (default 20, as in the README agent table)")
-    d.add_argument("--mode", action="append", choices=["rag", "agent", "llamaindex-default", "llamaindex-hybrid"],
-                   help="default: agent; llamaindex-*: the RAG rebuilt with LlamaIndex (llamaindex_rag.py)")
+    d.add_argument("--mode", action="append", choices=["rag", "agent", "llamaindex-default", "llamaindex-hybrid", "retrieval",
+                                                        "retrieval-llamaindex-default", "retrieval-llamaindex-hybrid"],
+                   help="default: agent; llamaindex-*: the RAG rebuilt with LlamaIndex (llamaindex_rag.py); "
+                        "retrieval*: score only the search (no LLM call)")
     d.add_argument("--out", default="data/eval/dev_eval.json")
     d.add_argument("--split", choices=["dev", "test"], default="dev", help="test: report once, at the end (indexes all reports)")
     d.add_argument("--model", help="override llm_model, e.g. eu.amazon.nova-pro-v1:0")
