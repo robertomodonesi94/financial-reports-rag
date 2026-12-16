@@ -1,0 +1,8 @@
+{
+ "id": "2026-12-16-test-final-rag",
+ "ping": "OK",
+ "runs": {
+  "test-rag": 0,
+  "dev40-nova-pro": 0
+ }
+}

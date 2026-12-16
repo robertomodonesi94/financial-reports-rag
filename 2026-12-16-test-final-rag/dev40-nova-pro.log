@@ -1,0 +1,45 @@
+  10/40 questions
+  20/40 questions
+  30/40 questions
+  40/40 questions
+agent: {"n_answerable": 40, "n_unanswerable": 0, "doc_hit": null, "page_hit": null, "number_match": 0.471, "f1": 0.158, "citation_precision": 1.0, "false_abstention": 0.175, "wrong_answer_rate": 0.448, "abstention_accuracy": null, "invalid_citation_rate": 0.0, "errors": 1, "seconds": 152, "cost_usd": 0.6046}
+  10/40 questions
+  20/40 questions
+  30/40 questions
+  40/40 questions
+rag: {"n_answerable": 40, "n_unanswerable": 0, "doc_hit": 1.0, "page_hit": 0.7, "number_match": 0.382, "f1": 0.076, "citation_precision": 1.0, "false_abstention": 0.125, "wrong_answer_rate": 0.552, "abstention_accuracy": null, "invalid_citation_rate": 0.0, "errors": 0, "seconds": 95, "cost_usd": 0.1687}
+{
+ "agent": {
+  "n_answerable": 40,
+  "n_unanswerable": 0,
+  "doc_hit": null,
+  "page_hit": null,
+  "number_match": 0.471,
+  "f1": 0.158,
+  "citation_precision": 1.0,
+  "false_abstention": 0.175,
+  "wrong_answer_rate": 0.448,
+  "abstention_accuracy": null,
+  "invalid_citation_rate": 0.0,
+  "errors": 1,
+  "seconds": 152,
+  "cost_usd": 0.6046
+ },
+ "rag": {
+  "n_answerable": 40,
+  "n_unanswerable": 0,
+  "doc_hit": 1.0,
+  "page_hit": 0.7,
+  "number_match": 0.382,
+  "f1": 0.076,
+  "citation_precision": 1.0,
+  "false_abstention": 0.125,
+  "wrong_answer_rate": 0.552,
+  "abstention_accuracy": null,
+  "invalid_citation_rate": 0.0,
+  "errors": 0,
+  "seconds": 95,
+  "cost_usd": 0.1687
+ }
+}
+cost of this run: 0.7733 USD; total 7.7141 of 12.0
