@@ -1,0 +1,94 @@
+  10/40 questions
+  20/40 questions
+  30/40 questions
+  40/40 questions
+rag: {"n_answerable": 40, "n_unanswerable": 0, "doc_hit": 1.0, "page_hit": 0.7, "number_match": 0.441, "f1": 0.098, "citation_precision": 1.0, "false_abstention": 0.15, "wrong_answer_rate": 0.483, "abstention_accuracy": null, "invalid_citation_rate": 0.0, "errors": 0, "seconds": 73, "cost_usd": 0.0903}
+  10/40 questions
+  20/40 questions
+  30/40 questions
+  40/40 questions
+llamaindex-default: {"n_answerable": 40, "n_unanswerable": 0, "doc_hit": 1.0, "page_hit": 0.615, "number_match": 0.5, "f1": 0.076, "citation_precision": 1.0, "false_abstention": 0.025, "wrong_answer_rate": 0.485, "abstention_accuracy": null, "invalid_citation_rate": 0.0, "errors": 1, "seconds": 108, "cost_usd": 0.0927}
+  10/40 questions
+  20/40 questions
+  30/40 questions
+  40/40 questions
+llamaindex-hybrid: {"n_answerable": 40, "n_unanswerable": 0, "doc_hit": 1.0, "page_hit": 0.65, "number_match": 0.441, "f1": 0.088, "citation_precision": 1.0, "false_abstention": 0.125, "wrong_answer_rate": 0.483, "abstention_accuracy": null, "invalid_citation_rate": 0.0, "errors": 0, "seconds": 121, "cost_usd": 0.101}
+{
+ "rag": {
+  "n_answerable": 40,
+  "n_unanswerable": 0,
+  "doc_hit": 1.0,
+  "page_hit": 0.7,
+  "number_match": 0.441,
+  "f1": 0.098,
+  "citation_precision": 1.0,
+  "false_abstention": 0.15,
+  "wrong_answer_rate": 0.483,
+  "abstention_accuracy": null,
+  "invalid_citation_rate": 0.0,
+  "errors": 0,
+  "seconds": 73,
+  "cost_usd": 0.0903
+ },
+ "llamaindex-default": {
+  "n_answerable": 40,
+  "n_unanswerable": 0,
+  "doc_hit": 1.0,
+  "page_hit": 0.615,
+  "number_match": 0.5,
+  "f1": 0.076,
+  "citation_precision": 1.0,
+  "false_abstention": 0.025,
+  "wrong_answer_rate": 0.485,
+  "abstention_accuracy": null,
+  "invalid_citation_rate": 0.0,
+  "errors": 1,
+  "seconds": 108,
+  "cost_usd": 0.0927
+ },
+ "llamaindex-hybrid": {
+  "n_answerable": 40,
+  "n_unanswerable": 0,
+  "doc_hit": 1.0,
+  "page_hit": 0.65,
+  "number_match": 0.441,
+  "f1": 0.088,
+  "citation_precision": 1.0,
+  "false_abstention": 0.125,
+  "wrong_answer_rate": 0.483,
+  "abstention_accuracy": null,
+  "invalid_citation_rate": 0.0,
+  "errors": 0,
+  "seconds": 121,
+  "cost_usd": 0.101
+ }
+}
+cost of this run: 0.284 USD; total 7.9982 of 9.2
+e/Python/3.11.18/x64/lib/python3.11/site-packages/nltk/data.py:1531: RuntimeWarning: NLTK will not read data from '/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/llama_index/core/_static/nltk_cache': it is writable by, or owned by, another account, so a planted or rewritten file would be loaded as trusted data. Make it private to its owner (chmod go-w).
+  return find(modified_name, paths)
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/nltk/downloader.py:1554: UserWarning: NLTK will not authorize the non-private download directory '/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/llama_index/core/_static/nltk_cache': it (or an ancestor) is world- or group-writable, so another local user could plant files there. Choose a private location such as ~/nltk_data.
+  for msg in self.incr_download(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/nltk/downloader.py:980: UserWarning: NLTK will not authorize the non-private download directory '/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/llama_index/core/_static/nltk_cache': it (or an ancestor) is world- or group-writable, so another local user could plant files there. Choose a private location such as ~/nltk_data.
+  for msg in self.incr_download(info_or_id, download_dir, force, (), extract):
+[nltk_data] Refusing to install into '/opt/hostedtoolcache/Python/3.11
+[nltk_data]     .18/x64/lib/python3.11/site-
+[nltk_data]     packages/llama_index/core/_static/nltk_cache': it is
+[nltk_data]     writable by, or owned by, another account, so a file
+[nltk_data]     swapped in during the install would be installed as
+[nltk_data]     trusted data. Make it private to its owner (chmod
+[nltk_data]     go-w).
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/llama_index/core/utils.py:97: RuntimeWarning: NLTK will not read data from '/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/llama_index/core/_static/nltk_cache': it is writable by, or owned by, another account, so a planted or rewritten file would be loaded as trusted data. Make it private to its owner (chmod go-w).
+  nltk_find("tokenizers/punkt_tab", paths=[self._nltk_data_dir])
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/nltk/data.py:1531: RuntimeWarning: NLTK will not read data from '/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/llama_index/core/_static/nltk_cache': it is writable by, or owned by, another account, so a planted or rewritten file would be loaded as trusted data. Make it private to its owner (chmod go-w).
+  return find(modified_name, paths)
+[nltk_data] Refusing to install into '/opt/hostedtoolcache/Python/3.11
+[nltk_data]     .18/x64/lib/python3.11/site-
+[nltk_data]     packages/llama_index/core/_static/nltk_cache': it is
+[nltk_data]     writable by, or owned by, another account, so a file
+[nltk_data]     swapped in during the install would be installed as
+[nltk_data]     trusted data. Make it private to its owner (chmod
+[nltk_data]     go-w).
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/nltk/corpus/util.py:82: RuntimeWarning: NLTK will not read data from '/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/llama_index/core/_static/nltk_cache': it is writable by, or owned by, another account, so a planted or rewritten file would be loaded as trusted data. Make it private to its owner (chmod go-w).
+  root = nltk.data.find(f"{self.subdir}/{self.__name}")
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/nltk/corpus/util.py:85: RuntimeWarning: NLTK will not read data from '/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/llama_index/core/_static/nltk_cache': it is writable by, or owned by, another account, so a planted or rewritten file would be loaded as trusted data. Make it private to its owner (chmod go-w).
+  root = nltk.data.find(f"{self.subdir}/{zip_name}")

@@ -1,0 +1,25 @@
+  10/20 questions
+  20/20 questions
+agent: {"n_answerable": 20, "n_unanswerable": 0, "doc_hit": null, "page_hit": null, "number_match": 0.412, "f1": 0.119, "citation_precision": 1.0, "false_abstention": 0.1, "wrong_answer_rate": 0.533, "abstention_accuracy": null, "invalid_citation_rate": 0.0, "errors": 0, "seconds": 337, "cost_usd": 0.3284}
+{
+ "agent": {
+  "n_answerable": 20,
+  "n_unanswerable": 0,
+  "doc_hit": null,
+  "page_hit": null,
+  "number_match": 0.412,
+  "f1": 0.119,
+  "citation_precision": 1.0,
+  "false_abstention": 0.1,
+  "wrong_answer_rate": 0.533,
+  "abstention_accuracy": null,
+  "invalid_citation_rate": 0.0,
+  "errors": 0,
+  "seconds": 337,
+  "cost_usd": 0.3284
+ }
+}
+cost of this run: 0.3284 USD; total 8.3265 of 9.2
+Tool 'calculate' failed: 'Error executing tool calculate: only arithmetic is allowed'
+Tool 'calculate' failed: 'Error executing tool calculate: only arithmetic is allowed'
+Tool 'read_page' failed: "Error executing tool read_page: page 54 of 'WALMART_2020_10K' is not in the index"

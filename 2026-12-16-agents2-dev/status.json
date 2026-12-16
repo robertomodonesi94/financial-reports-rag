@@ -1,0 +1,8 @@
+{
+ "id": "2026-12-16-agents2-dev",
+ "ping": "OK",
+ "runs": {
+  "dev40-rag-llamaindex": 0,
+  "dev20-agent-mcp": 0
+ }
+}

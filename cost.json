@@ -1,15 +1,15 @@
 {
-  "spent_usd": 7.714109190000001,
-  "cap_usd": 12.0,
-  "calls": 2993,
-  "input_tokens": 15165350,
-  "output_tokens": 217170,
+  "spent_usd": 8.326516293000001,
+  "cap_usd": 9.2,
+  "calls": 3226,
+  "input_tokens": 16293986,
+  "output_tokens": 252817,
   "by_model": {
     "eu.amazon.nova-2-lite-v1:0": {
-      "calls": 2867,
-      "input_tokens": 14493390,
-      "output_tokens": 201040,
-      "usd": 6.940805190000004
+      "calls": 3100,
+      "input_tokens": 15622026,
+      "output_tokens": 236687,
+      "usd": 7.553212293000006
     },
     "eu.amazon.nova-pro-v1:0": {
       "calls": 126,
