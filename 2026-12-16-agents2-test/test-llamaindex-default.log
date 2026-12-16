@@ -1,0 +1,69 @@
+********************************
+
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/runner/work/financial-reports-rag/financial-reports-rag/src/finrag/__main__.py", line 174, in <module>
+    main()
+  File "/home/runner/work/financial-reports-rag/financial-reports-rag/src/finrag/__main__.py", line 134, in main
+    report = run(cfg, args.n, tuple(args.mode or ["agent"]), out=args.out, split=args.split)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/financial-reports-rag/financial-reports-rag/src/finrag/dev_eval.py", line 69, in run
+    res = evaluate(dev, pipe, mode=mode, scope="per_doc", log=log)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/financial-reports-rag/financial-reports-rag/src/finrag/eval/run.py", line 91, in evaluate
+    runner, system = run_rag, pipeline.llamaindex(mode.split("-", 1)[1], **overrides)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/financial-reports-rag/financial-reports-rag/src/finrag/pipeline.py", line 103, in llamaindex
+    return LlamaIndexRAG(self.index, self.embedder, self.llm, variant, cfg.top_k, cfg.max_new_tokens, cfg.temperature)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/financial-reports-rag/financial-reports-rag/src/finrag/llamaindex_rag.py", line 81, in __init__
+    _ = globals_helper.stopwords, globals_helper.punkt_tokenizer
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/llama_index/core/utils.py", line 114, in stopwords
+    self._stopwords = stopwords.words("english")
+                      ^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/nltk/corpus/util.py", line 129, in __getattr__
+    self.__load()
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/nltk/corpus/util.py", line 87, in __load
+    raise e
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/nltk/corpus/util.py", line 82, in __load
+    root = nltk.data.find(f"{self.subdir}/{self.__name}")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/nltk/data.py", line 1636, in find
+    raise exc
+LookupError: 
+**********************************************************************
+  Resource 'stopwords' not found.
+  Please use the NLTK Downloader to obtain the resource:
+
+  >>> import nltk
+  >>> nltk.download('stopwords')
+
+  For more information see: https://www.nltk.org/data.html
+
+  Attempted to load 'corpora/stopwords'
+
+  Refused, writable by other accounts (a file planted or
+  rewritten there would be loaded as trusted data):
+    - '/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/llama_index/core/_static/nltk_cache'
+  Make each one private to its owner, e.g.:
+    chmod go-w '/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/llama_index/core/_static/nltk_cache'
+  then download the packages it holds again (force=True): a
+  file changed while it was writable keeps the change.
+
+  Searched in:
+    - '/home/runner/nltk_data'
+    - '/opt/hostedtoolcache/Python/3.11.18/x64/nltk_data'
+    - '/opt/hostedtoolcache/Python/3.11.18/x64/share/nltk_data'
+    - '/opt/hostedtoolcache/Python/3.11.18/x64/lib/nltk_data'
+    - '/usr/share/nltk_data'
+    - '/usr/local/share/nltk_data'
+    - '/usr/lib/nltk_data'
+    - '/usr/local/lib/nltk_data'
+    - '/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/llama_index/core/_static/nltk_cache'
+**********************************************************************
+
