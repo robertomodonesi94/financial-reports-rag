@@ -1,0 +1,1236 @@
+{
+ "date": "2026-12-16 14:18",
+ "model": "eu.amazon.nova-2-lite-v1:0",
+ "backend": "bedrock",
+ "agent_impl": "native",
+ "split": "dev",
+ "questions": 20,
+ "settings": {
+  "hybrid": true,
+  "top_k": 10,
+  "query_rewrite": "glossary",
+  "auto_filter": false,
+  "scope": "per_doc"
+ },
+ "embedder": "sentence-transformers/all-MiniLM-L6-v2",
+ "results": {
+  "agent": {
+   "summary": {
+    "n_answerable": 20,
+    "n_unanswerable": 0,
+    "doc_hit": null,
+    "page_hit": null,
+    "number_match": 0.176,
+    "f1": 0.046,
+    "citation_precision": 1.0,
+    "false_abstention": 0.65,
+    "wrong_answer_rate": 0.571,
+    "abstention_accuracy": null,
+    "invalid_citation_rate": 0.0,
+    "errors": 0,
+    "seconds": 276,
+    "cost_usd": 0.2005
+   },
+   "rows": [
+    {
+     "id": "financebench_id_01936",
+     "type": "reasoning",
+     "question": "What is the nature & purpose of AMCOR's restructuring liability as oF Q2 of FY2023 close?",
+     "gold": "87% of the total restructuring liability is related Employee liabilities.",
+     "answer": "The restructuring liability as of Q2 FY2023 close (December 31, 2022) relates to employee, fixed assets, and other costs primarily from the Russia-Ukraine conflict. The Company expects the majority of this liability to be paid within the next twelve months. The accruals were recorded under other current and non-current liabilities on the condensed consolidated balance sheets.",
+     "abstained": false,
+     "f1": 0.13333333333333333,
+     "number_match": false,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "steps": 4,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "search_corpus",
+      "search_corpus"
+     ],
+     "full_answer": "The restructuring liability as of Q2 FY2023 close (December 31, 2022) relates to employee, fixed assets, and other costs primarily from the Russia-Ukraine conflict. The Company expects the majority of this liability to be paid within the next twelve months. The accruals were recorded under other current and non-current liabilities on the condensed consolidated balance sheets."
+    },
+    {
+     "id": "financebench_id_00685",
+     "type": "numeric",
+     "question": "Are Best Buy's gross margins historically consistent (not fluctuating more than roughly 2% each year)? If gross margins are not a relevant metric for a company like this, then please state that and explain why.",
+     "gold": "Yes, the margins have been consistent, there has been a minor decline of 1.1% in gross margins between FY2022 and FY2023.",
+     "answer": "Best Buy's gross margins have fluctuated more than 2% between 2021 and 2023. The gross profit as a percentage of revenue was 22.4% in 2021, 22.5% in 2022, and 21.4% in 2023. The change from 2022 to 2023 was 1.1 percentage points (4.9% relative change), which exceeds the 2% threshold. The change from 2021 to 2022 was 0.1 percentage points (0.4% relative change), and from 2022 to 2021 was 0.1 percentage points (0.4% relative change). Therefore, the gross margin is not historically consistent within a 2% fluctuation each year.",
+     "abstained": false,
+     "f1": 0.1553398058252427,
+     "number_match": true,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "calculate",
+      "calculate",
+      "calculate",
+      "calculate"
+     ],
+     "full_answer": "Best Buy's gross margins have fluctuated more than 2% between 2021 and 2023. The gross profit as a percentage of revenue was 22.4% in 2021, 22.5% in 2022, and 21.4% in 2023. The change from 2022 to 2023 was 1.1 percentage points (4.9% relative change), which exceeds the 2% threshold. The change from 2021 to 2022 was 0.1 percentage points (0.4% relative change), and from 2022 to 2021 was 0.1 percentage points (0.4% relative change). Therefore, the gross margin is not historically consistent within a 2% fluctuation each year."
+    },
+    {
+     "id": "financebench_id_00288",
+     "type": "reasoning",
+     "question": "Was there any drop in Cash & Cash equivalents between FY 2023 and Q2 of FY2024?",
+     "gold": "Yes, there was a decline of ~42% between FY2023 and Q2 of FY 2024.",
+     "answer": "Yes, there was a drop in Cash & Cash equivalents between FY 2023 and Q2 of FY2024. Cash and cash equivalents decreased from $1,874 million at the end of FY2023 (January 28, 2023) to $1,093 million as of July 29, 2023 (Q2 of FY2024), a decrease of $781 million.",
+     "abstained": false,
+     "f1": 0.33333333333333337,
+     "number_match": false,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "steps": 4,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "search_corpus",
+      "calculate"
+     ],
+     "full_answer": "Yes, there was a drop in Cash & Cash equivalents between FY 2023 and Q2 of FY2024. Cash and cash equivalents decreased from $1,874 million at the end of FY2023 (January 28, 2023) to $1,093 million as of July 29, 2023 (Q2 of FY2024), a decrease of $781 million."
+    },
+    {
+     "id": "financebench_id_03620",
+     "type": "numeric",
+     "question": "What is the FY2022 unadjusted EBITDA less capex for PepsiCo? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization [from cash flow statement]. Answer in USD millions. Respond to the question by assuming the perspective of an investment analyst who can only use the details shown within the statement of cash flows and the income statement.",
+     "gold": "$9068.00",
+     "answer": "FY2022 unadjusted EBITDA less capex for PepsiCo was $8,990 million.",
+     "abstained": false,
+     "f1": 0.0,
+     "number_match": true,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "calculate",
+      "calculate"
+     ],
+     "full_answer": "FY2022 unadjusted EBITDA less capex for PepsiCo was $8,990 million."
+    },
+    {
+     "id": "financebench_id_02119",
+     "type": "reasoning",
+     "question": "If JPM went bankrupted by the end by 2021 Q1 and liquidated all of its assets to pay its shareholders, how much could each shareholder get?",
+     "gold": "They could receive $66.56 per share.",
+     "answer": "I don't know based on the provided documents.",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": false,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "get_document_info",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "calculate"
+     ],
+     "full_answer": "I don't know based on the provided documents."
+    },
+    {
+     "id": "financebench_id_00591",
+     "type": "reasoning",
+     "question": "Does Adobe have an improving Free cashflow conversion as of FY2022?",
+     "gold": "Yes, the FCF conversion (using net income as the denominator) for Adobe has improved by ~13% from 143% in 2021 to 156% in 2022",
+     "answer": "Adobe's free cash flow conversion improved by approximately 8.4% in FY2022 compared to FY2021, based on the increase in net cash provided by operating activities from $7,230 million in FY2021 to $7,838 million in FY2022.",
+     "abstained": false,
+     "f1": 0.3050847457627119,
+     "number_match": false,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 1,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "calculate"
+     ],
+     "full_answer": "Adobe's free cash flow conversion improved by approximately 8.4% in FY2022 compared to FY2021, based on the increase in net cash provided by operating activities from $7,230 million in FY2021 to $7,838 million in FY2022."
+    },
+    {
+     "id": "financebench_id_09724",
+     "type": "numeric",
+     "question": "What is Coca Cola's FY2021 COGS % margin? Calculate what was asked by utilizing the line items clearly shown in the income statement.",
+     "gold": "39.7%",
+     "answer": "I don't know based on the provided documents.",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": false,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus"
+     ],
+     "full_answer": "I don't know based on the provided documents."
+    },
+    {
+     "id": "financebench_id_02419",
+     "type": "reasoning",
+     "question": "As of Q2'2023, is Pfizer spinning off any large business segments?",
+     "gold": "Yes, it's spinning off Upjohn.",
+     "answer": "I don't know based on the provided documents.",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": null,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 1,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "calculate"
+     ],
+     "full_answer": "I don't know based on the provided documents."
+    },
+    {
+     "id": "financebench_id_04980",
+     "type": "factual",
+     "question": "What is the FY2021 capital expenditure amount (in USD billions) for PepsiCo? Respond to the question by assuming the perspective of an investment analyst who can only use the details shown within the statement of cash flows.",
+     "gold": "$4.60",
+     "answer": "Based on the statement of cash flows in the 2021 10-K, PepsiCo's capital expenditures for FY2021 were $4.625 billion USD.",
+     "abstained": false,
+     "f1": 0.0,
+     "number_match": true,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "steps": 3,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "calculate"
+     ],
+     "full_answer": "Based on the statement of cash flows in the 2021 10-K, PepsiCo's capital expenditures for FY2021 were $4.625 billion USD."
+    },
+    {
+     "id": "financebench_id_01930",
+     "type": "reasoning",
+     "question": "How much was the Real change in Sales for AMCOR in FY 2023 vs FY 2022, if we exclude the impact of FX movement, passthrough costs and one-off items?",
+     "gold": "The Real Growth was flat in FY 2023 vs FY 2022.",
+     "answer": "I don't know based on the provided documents.",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": null,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "calculate",
+      "search_corpus",
+      "calculate",
+      "search_corpus",
+      "calculate"
+     ],
+     "full_answer": "I don't know based on the provided documents."
+    },
+    {
+     "id": "financebench_id_00070",
+     "type": "numeric",
+     "question": "Does American Water Works have positive working capital based on FY2022 data? If working capital is not a useful or relevant metric for this company, then please state that and explain why.",
+     "gold": "No, American Water Works had negative working capital of -$1561M in FY 2022.",
+     "answer": "I don't know based on the provided documents.",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": false,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "calculate"
+     ],
+     "full_answer": "I don't know based on the provided documents."
+    },
+    {
+     "id": "financebench_id_01912",
+     "type": "reasoning",
+     "question": "Which region had the worst topline performance for MGM during FY2022?",
+     "gold": "MGM China experienced the worst topline performance amongst the other regions presented. Its revenue declined 44% in FY2022 whereas the other regions presented increased their revenues.",
+     "answer": "I don't know based on the provided documents.",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": false,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "search_corpus",
+      "calculate",
+      "search_corpus",
+      "calculate",
+      "search_corpus"
+     ],
+     "full_answer": "I don't know based on the provided documents."
+    },
+    {
+     "id": "financebench_id_03882",
+     "type": "factual",
+     "question": "What is Amcor's year end FY2020 net AR (in USD millions)? Address the question by adopting the perspective of a financial analyst who can only use the details shown within the balance sheet.",
+     "gold": "$1616.00",
+     "answer": "Amcor's year-end FY2020 net AR was $787.2 million.",
+     "abstained": false,
+     "f1": 0.0,
+     "number_match": false,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "steps": 4,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "search_corpus",
+      "calculate"
+     ],
+     "full_answer": "Amcor's year-end FY2020 net AR was $787.2 million."
+    },
+    {
+     "id": "financebench_id_06741",
+     "type": "numeric",
+     "question": "What is the FY2018 - FY2020 3 year average unadjusted EBITDA % margin for Walmart? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization from the cash flow statement. Answer in units of percents and round to one decimal place. Calculate what was asked by utilizing the line items clearly shown in the P&L statement and the cash flow statement.",
+     "gold": "6.2%",
+     "answer": "I don't know based on the provided documents.",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": false,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "search_corpus",
+      "calculate",
+      "calculate",
+      "calculate",
+      "calculate"
+     ],
+     "full_answer": "I don't know based on the provided documents."
+    },
+    {
+     "id": "financebench_id_00799",
+     "type": "numeric",
+     "question": "Has AMCOR's quick ratio improved or declined between FY2023 and FY2022? If the quick ratio is not something that a financial analyst would ask about a company like this, then state that and explain why.",
+     "gold": "The quick ratio has slightly improved from 0.67 times to 0.69 times between FY 2023 and FY 2022.(3.4% jump)",
+     "answer": "I don't know based on the provided documents.",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": false,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "get_document_info",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus"
+     ],
+     "full_answer": "I don't know based on the provided documents."
+    },
+    {
+     "id": "financebench_id_00605",
+     "type": "reasoning",
+     "question": "What percent of Ulta Beauty's total spend on stock repurchases for FY 2023 occurred in Q4 of FY2023?",
+     "gold": "36%. The answer here assumes FY2023 refers to the 12 months ended on January 28, 2023 (although the company refers to this period as its fiscal 2022.",
+     "answer": "I don't know based on the provided documents.",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": false,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "calculate"
+     ],
+     "full_answer": "I don't know based on the provided documents."
+    },
+    {
+     "id": "financebench_id_03718",
+     "type": "numeric",
+     "question": "What is Lockheed Martin's 2 year total revenue CAGR from FY2020 to FY2022 (in units of percents and round to one decimal place)? Provide a response to the question by primarily using the statement of income.",
+     "gold": "0.4%",
+     "answer": "I don't know based on the provided documents.",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": false,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "calculate",
+      "search_corpus",
+      "calculate",
+      "calculate",
+      "calculate"
+     ],
+     "full_answer": "I don't know based on the provided documents."
+    },
+    {
+     "id": "financebench_id_10285",
+     "type": "factual",
+     "question": "We need to calculate a financial metric by using information only provided within the balance sheet. Please answer the following question: what is Boeing's year end FY2018 net property, plant, and equipment (in USD millions)?",
+     "gold": "$12645.00",
+     "answer": "I don't know based on the provided documents.",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": false,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus"
+     ],
+     "full_answer": "I don't know based on the provided documents."
+    },
+    {
+     "id": "financebench_id_00995",
+     "type": "factual",
+     "question": "What are the major products and services that AMD sells as of FY22?",
+     "gold": "AMD sells server microprocessors (CPUs) and graphics processing units (GPUs), data processing units (DPUs), Field Programmable Gate Arrays (FPGAs), and Adaptive System-on-Chip (SoC) products for data centers; CPUs, accelerated processing units (APUs) that integrate CPUs and GPUs, and chipsets for desktop and notebook personal computers; discrete GPUs, and semi-custom SoC products and development services; and embedded CPUs, GPUs, APUs, FPGAs, and Adaptive SoC products.",
+     "answer": "I don't know based on the provided documents.",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": null,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus"
+     ],
+     "full_answer": "I don't know based on the provided documents."
+    },
+    {
+     "id": "financebench_id_00216",
+     "type": "numeric",
+     "question": "Does Verizon have a reasonably healthy liquidity profile based on its quick ratio for FY 2022? If the quick ratio is not relevant to measure liquidity, please state that and explain why.",
+     "gold": "No. The quick ratio was approximately 0.54 for Verizon. It indicated that Verizon does not have a healthy liquidity profile.",
+     "answer": "I don't know based on the provided documents.",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": false,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "steps": 6,
+     "invalid_steps": 0,
+     "repeated_calls": 0,
+     "ungrounded": 0,
+     "tools_used": [
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "search_corpus",
+      "calculate"
+     ],
+     "full_answer": "I don't know based on the provided documents."
+    }
+   ]
+  },
+  "rag": {
+   "summary": {
+    "n_answerable": 20,
+    "n_unanswerable": 0,
+    "doc_hit": 1.0,
+    "page_hit": 0.65,
+    "number_match": 0.412,
+    "f1": 0.106,
+    "citation_precision": 1.0,
+    "false_abstention": 0.15,
+    "wrong_answer_rate": 0.5,
+    "abstention_accuracy": null,
+    "invalid_citation_rate": 0.0,
+    "errors": 0,
+    "seconds": 61,
+    "cost_usd": 0.0461
+   },
+   "rows": [
+    {
+     "id": "financebench_id_01936",
+     "type": "reasoning",
+     "question": "What is the nature & purpose of AMCOR's restructuring liability as oF Q2 of FY2023 close?",
+     "gold": "87% of the total restructuring liability is related Employee liabilities.",
+     "answer": "The restructuring liability relates to Russia-Ukraine conflict and Bemis integration, with $93 million in total as of December 31, 2022, expected to be paid within the next twelve months.",
+     "abstained": false,
+     "f1": 0.21621621621621623,
+     "number_match": false,
+     "full_answer": "Amcor's restructuring liability as of Q2 of FY2023 (December 31, 2022) primarily relates to activities associated with the Russia-Ukraine conflict and the integration of acquired Bemis operations from 2019. The restructuring expenses for the three and six months ended December 31, 2022, were $2 million and $3 million, respectively, and mainly pertained to the Flexibles reportable segment [1].\n\nThe liability breakdown as of December 31, 2022, is as follows:\n- Fixed Asset Restructuring: $81 million\n- Employee Costs: $2 million\n- Related Costs: $10 million\n- Other Costs: $93 million in total [1][2].\n\nThe company expects the majority of these liabilities to be paid within the next twelve months [2].\n\nFinal answer: The restructuring liability relates to Russia-Ukraine conflict and Bemis integration, with $93 million in total as of December 31, 2022, expected to be paid within the next twelve months.",
+     "model_final": "The restructuring liability relates to Russia-Ukraine conflict and Bemis integration, with $93 million in total as of December 31, 2022, expected to be paid within the next twelve months.",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 1.0,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "sources": [
+      "AMCOR_2023Q2_10Q p14",
+      "AMCOR_2023Q2_10Q p14",
+      "AMCOR_2023Q2_10Q p9",
+      "AMCOR_2023Q2_10Q p4",
+      "AMCOR_2023Q2_10Q p41",
+      "AMCOR_2023Q2_10Q p56",
+      "AMCOR_2023Q2_10Q p9",
+      "AMCOR_2023Q2_10Q p3",
+      "AMCOR_2023Q2_10Q p11"
+     ],
+     "search_queries": [
+      "What is the nature & purpose of AMCOR's restructuring liability as oF Q2 of FY2023 close?",
+      "What is the nature & purpose of AMCOR's restructuring liability as oF Q2 of FY2023 close? restructuring charges restructuring liability"
+     ],
+     "doc_filter": [
+      "AMCOR_2023Q2_10Q"
+     ]
+    },
+    {
+     "id": "financebench_id_00685",
+     "type": "numeric",
+     "question": "Are Best Buy's gross margins historically consistent (not fluctuating more than roughly 2% each year)? If gross margins are not a relevant metric for a company like this, then please state that and explain why.",
+     "gold": "Yes, the margins have been consistent, there has been a minor decline of 1.1% in gross margins between FY2022 and FY2023.",
+     "answer": "To determine if Best Buy's gross margins are historically consistent, we need to examine the gross profit as a percentage of revenue for the relevant periods. The provided documents include gross margin information for the International segment and some context on gross profit rate changes for the overall company.\n\n### Gross Margin Analysis\n\n1. **International Segment Gross Margins (from page 26):**\n   - **2021:** 21.5%\n   - **2022:** 23.9%\n   - **2023:** 23.0%\n\n   The gross margins for the International segment show a fluctuation of:\n   - From 2021 to 2022: An increase of 2.4 percentage points (23.9% - 21.5% = 2.4%)\n   - From 2022 to 2023: A decrease of 0.9 percentage points (23.9% - 23.0% = 0.9%)\n\n   The change from 2021 to 2022 exceeds the 2% threshold, indicating that the gross margins are not entirely consistent over this period.\n\n2. **Overall Company Gross Profit Rate (from page 26):**\n   The document mentions that the overall gross profit rate decreased in fiscal 2023, primarily due to lower product margin rates and lower services margin rates. However, specific year-over-year percentages for the overall company are not provided in the excerpts.\n\n### Conclusion\n\nBased on the available data for the International segment, Best Buy's gross margins have fluctuated by more than roughly 2% between fiscal years 2021 and 2022. While the change between 2022 and 2023 was within the 2% threshold, the overall historical consistency is questionable due to the larger fluctuation observed earlier.\n\n### Final Answer\nNo, Best Buy's gross margins are not historically consistent, as they fluctuated by more than 2% between fiscal years 2021 and 2022.\n\n**Final answer:",
+     "abstained": false,
+     "f1": 0.07171314741035857,
+     "number_match": false,
+     "full_answer": "To determine if Best Buy's gross margins are historically consistent, we need to examine the gross profit as a percentage of revenue for the relevant periods. The provided documents include gross margin information for the International segment and some context on gross profit rate changes for the overall company.\n\n### Gross Margin Analysis\n\n1. **International Segment Gross Margins (from page 26):**\n   - **2021:** 21.5%\n   - **2022:** 23.9%\n   - **2023:** 23.0%\n\n   The gross margins for the International segment show a fluctuation of:\n   - From 2021 to 2022: An increase of 2.4 percentage points (23.9% - 21.5% = 2.4%)\n   - From 2022 to 2023: A decrease of 0.9 percentage points (23.9% - 23.0% = 0.9%)\n\n   The change from 2021 to 2022 exceeds the 2% threshold, indicating that the gross margins are not entirely consistent over this period.\n\n2. **Overall Company Gross Profit Rate (from page 26):**\n   The document mentions that the overall gross profit rate decreased in fiscal 2023, primarily due to lower product margin rates and lower services margin rates. However, specific year-over-year percentages for the overall company are not provided in the excerpts.\n\n### Conclusion\n\nBased on the available data for the International segment, Best Buy's gross margins have fluctuated by more than roughly 2% between fiscal years 2021 and 2022. While the change between 2022 and 2023 was within the 2% threshold, the overall historical consistency is questionable due to the larger fluctuation observed earlier.\n\n### Final Answer\nNo, Best Buy's gross margins are not historically consistent, as they fluctuated by more than 2% between fiscal years 2021 and 2022.\n\n**Final answer:",
+     "model_final": "",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 0.0,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "sources": [
+      "BESTBUY_2023_10K p25",
+      "BESTBUY_2023_10K p7",
+      "BESTBUY_2023_10K p31",
+      "BESTBUY_2023_10K p36",
+      "BESTBUY_2023_10K p35",
+      "BESTBUY_2023_10K p26",
+      "BESTBUY_2023_10K p31"
+     ],
+     "search_queries": [
+      "Are Best Buy's gross margins historically consistent (not fluctuating more than roughly 2% each year)? If gross margins are not a relevant metric for a company like this, then please state that and explain why.",
+      "Are Best Buy's gross margins historically consistent (not fluctuating more than roughly 2% each year)? If gross margins are not a relevant metric for a company like this, then please state that and explain why. gross profit gross margin net sales cost of sales"
+     ],
+     "doc_filter": [
+      "BESTBUY_2023_10K"
+     ]
+    },
+    {
+     "id": "financebench_id_00288",
+     "type": "reasoning",
+     "question": "Was there any drop in Cash & Cash equivalents between FY 2023 and Q2 of FY2024?",
+     "gold": "Yes, there was a decline of ~42% between FY2023 and Q2 of FY 2024.",
+     "answer": "Yes, there was a drop of USD 762 million",
+     "abstained": false,
+     "f1": 0.380952380952381,
+     "number_match": false,
+     "full_answer": "To determine if there was a drop in Cash & Cash equivalents between FY 2023 and Q2 of FY2024, let's examine the relevant data from the provided sources.\n\nFrom source [1], we can see the following figures for Cash, cash equivalents and restricted cash:\n\n- July 29, 2023 (end of Q2 FY2024): $1,491 million\n- January 28, 2023 (end of FY 2023): $2,253 million\n- July 30, 2022: $1,152 million\n\nThe question asks about the drop between FY 2023 and Q2 of FY2024. FY 2023 ended on January 28, 2023, and Q2 of FY2024 ended on July 29, 2023.\n\nFrom the data:\n- Cash, cash equivalents and restricted cash at the end of FY 2023 (January 28, 2023): $2,253 million\n- Cash, cash equivalents and restricted cash at the end of Q2 FY2024 (July 29, 2023): $1,491 million\n\nTo calculate the drop:\nDrop = Beginning amount - Ending amount\nDrop = $2,253 million - $1,491 million\nDrop = $762 million\n\nThere was a drop of $762 million in Cash, cash equivalents and restricted cash between the end of FY 2023 and Q2 of FY2024.\n\nFinal answer: Yes, there was a drop of USD 762 million",
+     "model_final": "Yes, there was a drop of USD 762 million",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 0.0,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "sources": [
+      "BESTBUY_2024Q2_10Q p7",
+      "BESTBUY_2024Q2_10Q p20",
+      "BESTBUY_2024Q2_10Q p5",
+      "BESTBUY_2024Q2_10Q p23",
+      "BESTBUY_2024Q2_10Q p20",
+      "BESTBUY_2024Q2_10Q p5",
+      "BESTBUY_2024Q2_10Q p21",
+      "BESTBUY_2024Q2_10Q p20"
+     ],
+     "search_queries": [
+      "Was there any drop in Cash & Cash equivalents between FY 2023 and Q2 of FY2024?",
+      "Was there any drop in Cash & Cash equivalents between FY 2023 and Q2 of FY2024? cash and cash equivalents"
+     ],
+     "doc_filter": [
+      "BESTBUY_2024Q2_10Q"
+     ]
+    },
+    {
+     "id": "financebench_id_03620",
+     "type": "numeric",
+     "question": "What is the FY2022 unadjusted EBITDA less capex for PepsiCo? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization [from cash flow statement]. Answer in USD millions. Respond to the question by assuming the perspective of an investment analyst who can only use the details shown within the statement of cash flows and the income statement.",
+     "gold": "$9068.00",
+     "answer": "To determine the FY2022 unadjusted EBITDA less capex for PepsiCo, we need to follow these steps:\n\n1. **Identify Unadjusted EBITDA:**\n   - Unadjusted EBITDA is defined as unadjusted operating income + depreciation and amortization.\n   - From the **Consolidated Statement of Cash Flows** (page 63), we can see the following for FY2022:\n     - Net income: $8,978 million\n     - Depreciation and amortization: $2,763 million\n\n   However, the cash flow statement does not directly provide \"unadjusted operating income.\" Instead, we can infer that \"net cash provided by operating activities\" is a close proxy for operating income adjusted for non-cash items, but it includes other adjustments like changes in working capital. For the purpose of this calculation, we'll use the **Net cash provided by operating activities** as a stand-in for unadjusted operating income since it's the closest figure provided, acknowledging this is an approximation.\n\n   - Net cash provided by operating activities (FY2022): $10,811 million\n   - Depreciation and amortization (FY2022): $2,763 million\n\n   Unadjusted EBITDA (approximated) = Net cash provided by operating activities + Depreciation and amortization\n   \\[\n   \\text{Unadjusted EBITDA} = 10,811 + 2,763 = 13,574 \\text{ million}\n   \\]\n\n2. **Identify CapEx (Capital Spending):**\n   - From the **Consolidated Statement of Cash Flows** (page 63), capital spending for FY2022 is:\n     - Capital spending: $(5,207) million (this is a cash outflow, so we take the absolute value for subtraction)\n\n3. **Calculate Unadjusted EBITDA less CapEx:**\n   \\[\n   \\text{Unadjusted EBITDA less CapEx} = \\text{Unadjusted EBITDA} - \\text{Capital spending}\n   \\]\n   \\[\n   \\text{Unadjusted EBITDA less CapEx} =",
+     "abstained": false,
+     "f1": 0.0,
+     "number_match": true,
+     "full_answer": "To determine the FY2022 unadjusted EBITDA less capex for PepsiCo, we need to follow these steps:\n\n1. **Identify Unadjusted EBITDA:**\n   - Unadjusted EBITDA is defined as unadjusted operating income + depreciation and amortization.\n   - From the **Consolidated Statement of Cash Flows** (page 63), we can see the following for FY2022:\n     - Net income: $8,978 million\n     - Depreciation and amortization: $2,763 million\n\n   However, the cash flow statement does not directly provide \"unadjusted operating income.\" Instead, we can infer that \"net cash provided by operating activities\" is a close proxy for operating income adjusted for non-cash items, but it includes other adjustments like changes in working capital. For the purpose of this calculation, we'll use the **Net cash provided by operating activities** as a stand-in for unadjusted operating income since it's the closest figure provided, acknowledging this is an approximation.\n\n   - Net cash provided by operating activities (FY2022): $10,811 million\n   - Depreciation and amortization (FY2022): $2,763 million\n\n   Unadjusted EBITDA (approximated) = Net cash provided by operating activities + Depreciation and amortization\n   \\[\n   \\text{Unadjusted EBITDA} = 10,811 + 2,763 = 13,574 \\text{ million}\n   \\]\n\n2. **Identify CapEx (Capital Spending):**\n   - From the **Consolidated Statement of Cash Flows** (page 63), capital spending for FY2022 is:\n     - Capital spending: $(5,207) million (this is a cash outflow, so we take the absolute value for subtraction)\n\n3. **Calculate Unadjusted EBITDA less CapEx:**\n   \\[\n   \\text{Unadjusted EBITDA less CapEx} = \\text{Unadjusted EBITDA} - \\text{Capital spending}\n   \\]\n   \\[\n   \\text{Unadjusted EBITDA less CapEx} =",
+     "model_final": "",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 1.0,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "sources": [
+      "PEPSICO_2022_10K p62",
+      "PEPSICO_2022_10K p76",
+      "PEPSICO_2022_10K p63",
+      "PEPSICO_2022_10K p398",
+      "PEPSICO_2022_10K p30",
+      "PEPSICO_2022_10K p46",
+      "PEPSICO_2022_10K p31",
+      "PEPSICO_2022_10K p53"
+     ],
+     "search_queries": [
+      "What is the FY2022 unadjusted EBITDA less capex for PepsiCo? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization [from cash flow statement]. Answer in USD millions. Respond to the question by assuming the perspective of an investment analyst who can only use the details shown within the statement of cash flows and the income statement.",
+      "What is the FY2022 unadjusted EBITDA less capex for PepsiCo? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization [from cash flow statement]. Answer in USD millions. Respond to the question by assuming the perspective of an investment analyst who can only use the details shown within the statement of cash flows and the income statement. purchases of property, plant and equipment capital spending additions to property and equipment operating income depreciation and amortization depreciation and amortization operating income operating profit net revenues consolidated statement of cash flows investing activities operating activities consolidated statement of income"
+     ],
+     "doc_filter": [
+      "PEPSICO_2022_10K"
+     ]
+    },
+    {
+     "id": "financebench_id_02119",
+     "type": "reasoning",
+     "question": "If JPM went bankrupted by the end by 2021 Q1 and liquidated all of its assets to pay its shareholders, how much could each shareholder get?",
+     "gold": "They could receive $66.56 per share.",
+     "answer": "To determine how much each shareholder could get if JPMorgan went bankrupt by the end of Q1 2021 and liquidated all of its assets to pay its shareholders, we need to calculate the **liquidation value per share**. This is typically calculated as:\n\n\\[\n\\text{Liquidation value per share} = \\frac{\\text{Total assets} - \\text{Total liabilities}}{\\text{Number of shares outstanding}}\n\\]\n\n### Step 1: Identify Total Assets\nFrom the 10-Q report, we can find the total assets as of March 31, 2021:\n\n- **Total assets** (period-end): **$213,088 million** [1]\n\n### Step 2: Identify Total Liabilities\nTo calculate total liabilities, we need to find the total liabilities from the balance sheet. However, the provided documents do not explicitly state the total liabilities for JPMorgan as of March 31, 2021. The balance sheet data provided in the documents only includes selected balance sheet data (e.g., loans, deposits, etc.), but not the full breakdown of liabilities.\n\n### Step 3: Identify Number of Shares Outstanding\nFrom the 10-Q report, we can find the number of shares outstanding:\n\n- **Weighted-average diluted shares** (Q1 2021): **3,078.9 million** [9]\n\n### Step 4: Calculate Total Stockholders' Equity\nInstead of directly calculating liabilities, we can use the **total stockholders' equity** as a proxy for the net assets available to shareholders. This is because:\n\n\\[\n\\text{Total assets} - \\text{Total liabilities} = \\text{Total stockholders' equity}\n\\]\n\nFrom the 10-Q report:\n\n- **Total stockholders’ equity** (Q1 2021): **$280,714 million** [4]\n\n### Step 5: Calculate Liquidation Value Per Share\nNow we can calculate the liquidation value per share:\n\n\\[\n\\text{Liquidation value per share} = \\frac",
+     "abstained": false,
+     "f1": 0.016194331983805665,
+     "number_match": false,
+     "full_answer": "To determine how much each shareholder could get if JPMorgan went bankrupt by the end of Q1 2021 and liquidated all of its assets to pay its shareholders, we need to calculate the **liquidation value per share**. This is typically calculated as:\n\n\\[\n\\text{Liquidation value per share} = \\frac{\\text{Total assets} - \\text{Total liabilities}}{\\text{Number of shares outstanding}}\n\\]\n\n### Step 1: Identify Total Assets\nFrom the 10-Q report, we can find the total assets as of March 31, 2021:\n\n- **Total assets** (period-end): **$213,088 million** [1]\n\n### Step 2: Identify Total Liabilities\nTo calculate total liabilities, we need to find the total liabilities from the balance sheet. However, the provided documents do not explicitly state the total liabilities for JPMorgan as of March 31, 2021. The balance sheet data provided in the documents only includes selected balance sheet data (e.g., loans, deposits, etc.), but not the full breakdown of liabilities.\n\n### Step 3: Identify Number of Shares Outstanding\nFrom the 10-Q report, we can find the number of shares outstanding:\n\n- **Weighted-average diluted shares** (Q1 2021): **3,078.9 million** [9]\n\n### Step 4: Calculate Total Stockholders' Equity\nInstead of directly calculating liabilities, we can use the **total stockholders' equity** as a proxy for the net assets available to shareholders. This is because:\n\n\\[\n\\text{Total assets} - \\text{Total liabilities} = \\text{Total stockholders' equity}\n\\]\n\nFrom the 10-Q report:\n\n- **Total stockholders’ equity** (Q1 2021): **$280,714 million** [4]\n\n### Step 5: Calculate Liquidation Value Per Share\nNow we can calculate the liquidation value per share:\n\n\\[\n\\text{Liquidation value per share} = \\frac",
+     "model_final": "",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 0.0,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "sources": [
+      "JPMORGAN_2021Q1_10Q p30",
+      "JPMORGAN_2021Q1_10Q p172",
+      "JPMORGAN_2021Q1_10Q p0",
+      "JPMORGAN_2021Q1_10Q p81",
+      "JPMORGAN_2021Q1_10Q p80",
+      "JPMORGAN_2021Q1_10Q p0",
+      "JPMORGAN_2021Q1_10Q p64",
+      "JPMORGAN_2021Q1_10Q p38",
+      "JPMORGAN_2021Q1_10Q p78",
+      "JPMORGAN_2021Q1_10Q p154"
+     ],
+     "search_queries": [
+      "If JPM went bankrupted by the end by 2021 Q1 and liquidated all of its assets to pay its shareholders, how much could each shareholder get?",
+      "If JPM went bankrupted by the end by 2021 Q1 and liquidated all of its assets to pay its shareholders, how much could each shareholder get? total shareholders equity book value per share common shares outstanding"
+     ],
+     "doc_filter": [
+      "JPMORGAN_2021Q1_10Q"
+     ]
+    },
+    {
+     "id": "financebench_id_00591",
+     "type": "reasoning",
+     "question": "Does Adobe have an improving Free cashflow conversion as of FY2022?",
+     "gold": "Yes, the FCF conversion (using net income as the denominator) for Adobe has improved by ~13% from 143% in 2021 to 156% in 2022",
+     "answer": "I don't know based on the provided documents",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": false,
+     "full_answer": "To determine if Adobe has an improving free cash flow conversion as of FY2022, we need to examine the operating cash flow and net income figures from the provided financial statements. However, the provided documents do not include the net income or operating cash flow figures necessary to calculate free cash flow conversion ratios.\n\nThe free cash flow conversion ratio is typically calculated as:\n\n\\[\n\\text{Free Cash Flow Conversion} = \\frac{\\text{Operating Cash Flow}}{\\text{Net Income}} \\times 100\\%\n\\]\n\nSince the necessary figures (Operating Cash Flow and Net Income) are not provided in the documents, we cannot compute or assess the free cash flow conversion or its trend.\n\nFinal answer: I don't know based on the provided documents",
+     "model_final": "I don't know based on the provided documents",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 1.0,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "sources": [
+      "ADOBE_2022_10K p56",
+      "ADOBE_2022_10K p86",
+      "ADOBE_2022_10K p42",
+      "ADOBE_2022_10K p59",
+      "ADOBE_2022_10K p9",
+      "ADOBE_2022_10K p5",
+      "ADOBE_2022_10K p13",
+      "ADOBE_2022_10K p62",
+      "ADOBE_2022_10K p11"
+     ],
+     "search_queries": [
+      "Does Adobe have an improving Free cashflow conversion as of FY2022?",
+      "Does Adobe have an improving Free cashflow conversion as of FY2022? net cash provided by operating activities purchases of property and equipment"
+     ],
+     "doc_filter": [
+      "ADOBE_2022_10K"
+     ]
+    },
+    {
+     "id": "financebench_id_09724",
+     "type": "numeric",
+     "question": "What is Coca Cola's FY2021 COGS % margin? Calculate what was asked by utilizing the line items clearly shown in the income statement.",
+     "gold": "39.7%",
+     "answer": "39.728366",
+     "abstained": false,
+     "f1": 0.0,
+     "number_match": true,
+     "full_answer": "To calculate Coca-Cola's FY2021 COGS % margin, we need to use the following formula:\n\n\\[ \\text{COGS % Margin} = \\left( \\frac{\\text{Cost of Goods Sold}}{\\text{Net Operating Revenues}} \\right) \\times 100 \\]\n\nFrom the provided income statement in the 2021 10-K (page 62):\n\n- Net Operating Revenues for 2021: $38,655 million\n- Cost of Goods Sold for 2021: $15,357 million\n\nNow, we can calculate the COGS % margin:\n\n\\[ \\text{COGS % Margin} = \\left( \\frac{15,357}{38,655} \\right) \\times 100 \\]\n\nCalculation: (15357 / 38655) * 100\n\nFinal answer: 39.69 %",
+     "model_final": "39.69 %",
+     "calculation": "(15357 / 38655) * 100",
+     "model_arithmetic_right": true,
+     "doc_hit": 1.0,
+     "page_hit": 1.0,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "sources": [
+      "COCACOLA_2021_10K p67",
+      "COCACOLA_2021_10K p61",
+      "COCACOLA_2021_10K p63",
+      "COCACOLA_2021_10K p62",
+      "COCACOLA_2021_10K p85",
+      "COCACOLA_2021_10K p65",
+      "COCACOLA_2021_10K p65",
+      "COCACOLA_2021_10K p64"
+     ],
+     "search_queries": [
+      "What is Coca Cola's FY2021 COGS % margin? Calculate what was asked by utilizing the line items clearly shown in the income statement.",
+      "What is Coca Cola's FY2021 COGS % margin? Calculate what was asked by utilizing the line items clearly shown in the income statement. cost of goods sold cost of sales cost of revenue consolidated statement of income"
+     ],
+     "doc_filter": [
+      "COCACOLA_2021_10K"
+     ]
+    },
+    {
+     "id": "financebench_id_02419",
+     "type": "reasoning",
+     "question": "As of Q2'2023, is Pfizer spinning off any large business segments?",
+     "gold": "Yes, it's spinning off Upjohn.",
+     "answer": "No",
+     "abstained": false,
+     "f1": 0.0,
+     "number_match": null,
+     "full_answer": "To determine whether Pfizer is spinning off any large business segments as of Q2 2023, let's review the provided documents:\n\nFrom the documents:\n\n- **Document [1]** and **[2]** mention that Pfizer manages its commercial operations through two operating segments: Biopharma and Business Innovation. Biopharma is the only reportable segment. There is no mention of any planned spin-off of these segments in Q2 2023.\n\n- **Document [5]** discusses a significant acquisition: Pfizer announced an agreement to acquire Seagen for approximately $43 billion, expected to close in late 2023 or early 2024. This is an acquisition, not a spin-off.\n\n- **Document [3]** and **[7]** discuss historical spin-offs (e.g., Monsanto and Upjohn) but these occurred in the past (2002 and 2020, respectively), not in Q2 2023.\n\n- **Document [6]** discusses restructuring charges and costs related to cost-reduction/productivity initiatives, but these are internal restructuring efforts, not spin-offs of large business segments.\n\nThere is no indication in the provided documents that Pfizer is spinning off any large business segments as of Q2 2023. The documents discuss an acquisition (Seagen) and historical spin-offs, but no current spin-off plans.\n\nFinal answer: No",
+     "model_final": "No",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 0.0,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "sources": [
+      "Pfizer_2023Q2_10Q p36",
+      "Pfizer_2023Q2_10Q p12",
+      "Pfizer_2023Q2_10Q p33",
+      "Pfizer_2023Q2_10Q p37",
+      "Pfizer_2023Q2_10Q p12",
+      "Pfizer_2023Q2_10Q p15",
+      "Pfizer_2023Q2_10Q p36"
+     ],
+     "search_queries": [
+      "As of Q2'2023, is Pfizer spinning off any large business segments?",
+      "As of Q2'2023, is Pfizer spinning off any large business segments? reportable segments segment information separation spin-off discontinued operations divestiture"
+     ],
+     "doc_filter": [
+      "Pfizer_2023Q2_10Q"
+     ]
+    },
+    {
+     "id": "financebench_id_04980",
+     "type": "factual",
+     "question": "What is the FY2021 capital expenditure amount (in USD billions) for PepsiCo? Respond to the question by assuming the perspective of an investment analyst who can only use the details shown within the statement of cash flows.",
+     "gold": "$4.60",
+     "answer": "4.625 billion USD",
+     "abstained": false,
+     "f1": 0.0,
+     "number_match": true,
+     "full_answer": "To determine the FY2021 capital expenditure amount for PepsiCo, we need to refer to the \"Investing Activities\" section of the Consolidated Statement of Cash Flows for the fiscal year ended December 25, 2021.\n\nFrom the provided data in the statement of cash flows (page 63 of the 10-K):\n\n- Capital spending for 2021 is listed as **(4,625)** million dollars.\n\nTo convert this to USD billions:\n\n- \\( 4,625 \\) million dollars = \\( 4.625 \\) billion dollars\n\nSince the value is negative, it indicates an outflow, which is typical for capital expenditures.\n\nFinal answer: 4.625 billion USD",
+     "model_final": "4.625 billion USD",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 1.0,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "sources": [
+      "PEPSICO_2021_10K p62",
+      "PEPSICO_2021_10K p540",
+      "PEPSICO_2021_10K p61",
+      "PEPSICO_2021_10K p63",
+      "PEPSICO_2021_10K p53",
+      "PEPSICO_2021_10K p109",
+      "PEPSICO_2021_10K p53",
+      "PEPSICO_2021_10K p46"
+     ],
+     "search_queries": [
+      "What is the FY2021 capital expenditure amount (in USD billions) for PepsiCo? Respond to the question by assuming the perspective of an investment analyst who can only use the details shown within the statement of cash flows.",
+      "What is the FY2021 capital expenditure amount (in USD billions) for PepsiCo? Respond to the question by assuming the perspective of an investment analyst who can only use the details shown within the statement of cash flows. purchases of property, plant and equipment capital spending additions to property and equipment consolidated statement of cash flows investing activities operating activities"
+     ],
+     "doc_filter": [
+      "PEPSICO_2021_10K"
+     ]
+    },
+    {
+     "id": "financebench_id_01930",
+     "type": "reasoning",
+     "question": "How much was the Real change in Sales for AMCOR in FY 2023 vs FY 2022, if we exclude the impact of FX movement, passthrough costs and one-off items?",
+     "gold": "The Real Growth was flat in FY 2023 vs FY 2022.",
+     "answer": "1%",
+     "abstained": false,
+     "f1": 0.0,
+     "number_match": null,
+     "full_answer": "To determine the real change in sales for Amcor in FY 2023 vs FY 2022, excluding the impact of FX movement, pass-through costs, and one-off items, we need to look at the \"Comparable Constant Currency Growth %\" for the full year.\n\nFrom the provided data:\n\n- **Net sales for FY 2023 (reported)**: $14,694 million [3]\n- **Net sales for FY 2022 (reported)**: $14,544 million [3]\n- **Comparable Constant Currency Growth % for FY 2023**: 1% [3]\n\nThe \"Comparable Constant Currency Growth %\" already excludes the impact of FX movement, pass-through costs, and one-off items. According to the table on page 3, the Comparable Constant Currency Growth % for the full year is 1%.\n\n### Calculation:\nThe real change in sales, excluding FX, pass-through costs, and one-off items, is **1% growth** compared to FY 2022.\n\n### Final Answer:\n**1%**\n\nFinal answer: 1%",
+     "model_final": "1%",
+     "calculation": "The real change in sales, excluding FX, pass-through costs, and one-off items, is **1% growth** compared to FY 2022",
+     "doc_hit": 1.0,
+     "page_hit": 1.0,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "sources": [
+      "AMCOR_2023Q4_EARNINGS p2",
+      "AMCOR_2023Q4_EARNINGS p1",
+      "AMCOR_2023Q4_EARNINGS p0",
+      "AMCOR_2023Q4_EARNINGS p2",
+      "AMCOR_2023Q4_EARNINGS p1",
+      "AMCOR_2023Q4_EARNINGS p9",
+      "AMCOR_2023Q4_EARNINGS p6",
+      "AMCOR_2023Q4_EARNINGS p0"
+     ],
+     "search_queries": [
+      "How much was the Real change in Sales for AMCOR in FY 2023 vs FY 2022, if we exclude the impact of FX movement, passthrough costs and one-off items?"
+     ],
+     "doc_filter": [
+      "AMCOR_2023Q4_EARNINGS"
+     ]
+    },
+    {
+     "id": "financebench_id_00070",
+     "type": "numeric",
+     "question": "Does American Water Works have positive working capital based on FY2022 data? If working capital is not a useful or relevant metric for this company, then please state that and explain why.",
+     "gold": "No, American Water Works had negative working capital of -$1561M in FY 2022.",
+     "answer": "Data not provided",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": false,
+     "full_answer": "To determine whether American Water Works has positive working capital based on FY2022 data, we need to examine the components of working capital, which is defined as current assets minus current liabilities. However, the provided documents do not include a breakdown of current assets and current liabilities for American Water Works as of December 31, 2022. The documents mainly focus on consolidated financial statements, equity securities, and certifications, but do not provide the detailed balance sheet information required to calculate working capital.\n\nSince the necessary data to calculate working capital for FY2022 is not provided in the documents, I cannot determine whether American Water Works has positive working capital based on FY2022 data.\n\nFinal answer: Data not provided",
+     "model_final": "Data not provided",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 1.0,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "sources": [
+      "AMERICANWATERWORKS_2022_10K p86",
+      "AMERICANWATERWORKS_2022_10K p144",
+      "AMERICANWATERWORKS_2022_10K p139",
+      "AMERICANWATERWORKS_2022_10K p304",
+      "AMERICANWATERWORKS_2022_10K p138",
+      "AMERICANWATERWORKS_2022_10K p81",
+      "AMERICANWATERWORKS_2022_10K p305",
+      "AMERICANWATERWORKS_2022_10K p84",
+      "AMERICANWATERWORKS_2022_10K p84"
+     ],
+     "search_queries": [
+      "Does American Water Works have positive working capital based on FY2022 data? If working capital is not a useful or relevant metric for this company, then please state that and explain why.",
+      "Does American Water Works have positive working capital based on FY2022 data? If working capital is not a useful or relevant metric for this company, then please state that and explain why. total current assets total current liabilities"
+     ],
+     "doc_filter": [
+      "AMERICANWATERWORKS_2022_10K"
+     ]
+    },
+    {
+     "id": "financebench_id_01912",
+     "type": "reasoning",
+     "question": "Which region had the worst topline performance for MGM during FY2022?",
+     "gold": "MGM China experienced the worst topline performance amongst the other regions presented. Its revenue declined 44% in FY2022 whereas the other regions presented increased their revenues.",
+     "answer": "To determine which region had the worst topline performance for MGM during FY2022, we need to examine the net revenue changes for each region as reported in the financial statements.\n\nFrom the provided sources:\n\n1. **Las Vegas Strip Resorts**:\n   - Net revenues for FY2022: $8,398,372 thousand ($8.398 billion)\n   - Net revenues for FY2021: $4,737,185 thousand ($4.737 billion)\n   - Increase: $8.398 billion - $4.737 billion = $3.661 billion\n   - Percentage increase: (3.661 / 4.737) * 100 ≈ 77% increase [2]\n\n2. **Regional Operations**:\n   - Net revenues for FY2022: $3,815,885 thousand ($3.816 billion)\n   - Net revenues for FY2021: $3,392,363 thousand ($3.392 billion)\n   - Increase: $3.816 billion - $3.392 billion = $0.424 billion\n   - Percentage increase: (0.424 / 3.392) * 100 ≈ 12% increase [4]\n\n3. **MGM China**:\n   - Net revenues for FY2022: $673,593 thousand ($0.674 billion)\n   - Net revenues for FY2021: $1,210,761 thousand ($1.211 billion)\n   - Decrease: $1.211 billion - $0.674 billion = $0.537 billion\n   - Percentage decrease: (0.537 / 1.211) * 100 ≈ 44% decrease [4]\n\n4. **Management and other operations**:\n   - Net revenues for FY2022: $239,635 thousand ($0.240 billion)\n   - Net revenues for FY2021: $339,831 thousand ($0.340 billion)\n   - Decrease: $0.340 billion - $0.240 billion =",
+     "abstained": false,
+     "f1": 0.10204081632653061,
+     "number_match": true,
+     "full_answer": "To determine which region had the worst topline performance for MGM during FY2022, we need to examine the net revenue changes for each region as reported in the financial statements.\n\nFrom the provided sources:\n\n1. **Las Vegas Strip Resorts**:\n   - Net revenues for FY2022: $8,398,372 thousand ($8.398 billion)\n   - Net revenues for FY2021: $4,737,185 thousand ($4.737 billion)\n   - Increase: $8.398 billion - $4.737 billion = $3.661 billion\n   - Percentage increase: (3.661 / 4.737) * 100 ≈ 77% increase [2]\n\n2. **Regional Operations**:\n   - Net revenues for FY2022: $3,815,885 thousand ($3.816 billion)\n   - Net revenues for FY2021: $3,392,363 thousand ($3.392 billion)\n   - Increase: $3.816 billion - $3.392 billion = $0.424 billion\n   - Percentage increase: (0.424 / 3.392) * 100 ≈ 12% increase [4]\n\n3. **MGM China**:\n   - Net revenues for FY2022: $673,593 thousand ($0.674 billion)\n   - Net revenues for FY2021: $1,210,761 thousand ($1.211 billion)\n   - Decrease: $1.211 billion - $0.674 billion = $0.537 billion\n   - Percentage decrease: (0.537 / 1.211) * 100 ≈ 44% decrease [4]\n\n4. **Management and other operations**:\n   - Net revenues for FY2022: $239,635 thousand ($0.240 billion)\n   - Net revenues for FY2021: $339,831 thousand ($0.340 billion)\n   - Decrease: $0.340 billion - $0.240 billion =",
+     "model_final": "",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 1.0,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "sources": [
+      "MGMRESORTS_2022Q4_EARNINGS p12",
+      "MGMRESORTS_2022Q4_EARNINGS p2",
+      "MGMRESORTS_2022Q4_EARNINGS p12",
+      "MGMRESORTS_2022Q4_EARNINGS p3",
+      "MGMRESORTS_2022Q4_EARNINGS p13",
+      "MGMRESORTS_2022Q4_EARNINGS p0",
+      "MGMRESORTS_2022Q4_EARNINGS p1",
+      "MGMRESORTS_2022Q4_EARNINGS p5"
+     ],
+     "search_queries": [
+      "Which region had the worst topline performance for MGM during FY2022?",
+      "Which region had the worst topline performance for MGM during FY2022? net revenues net sales total revenues"
+     ],
+     "doc_filter": [
+      "MGMRESORTS_2022Q4_EARNINGS"
+     ]
+    },
+    {
+     "id": "financebench_id_03882",
+     "type": "factual",
+     "question": "What is Amcor's year end FY2020 net AR (in USD millions)? Address the question by adopting the perspective of a financial analyst who can only use the details shown within the balance sheet.",
+     "gold": "$1616.00",
+     "answer": "**1,615.9 million USD**",
+     "abstained": false,
+     "f1": 0.0,
+     "number_match": true,
+     "full_answer": "To determine Amcor's year-end FY2020 net accounts receivable (AR) from the balance sheet, we need to look at the \"Consolidated Balance Sheet\" provided in the sources.\n\nFrom **Source [3]** (Amcor 2020 10-K, page 50), the Consolidated Balance Sheet for the year ended June 30, 2020, shows the following:\n\n- **Trade receivables, net** for FY2020: **$1,615.9 million**\n\nThis figure represents the net accounts receivable at the end of FY2020.\n\n### Final Answer:\n**1,615.9 million USD**",
+     "model_final": "**1,615.9 million USD**",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 1.0,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "sources": [
+      "AMCOR_2020_10K p22",
+      "AMCOR_2020_10K p115",
+      "AMCOR_2020_10K p49",
+      "AMCOR_2020_10K p111",
+      "AMCOR_2020_10K p50",
+      "AMCOR_2020_10K p27",
+      "AMCOR_2020_10K p50",
+      "AMCOR_2020_10K p76"
+     ],
+     "search_queries": [
+      "What is Amcor's year end FY2020 net AR (in USD millions)? Address the question by adopting the perspective of a financial analyst who can only use the details shown within the balance sheet.",
+      "What is Amcor's year end FY2020 net AR (in USD millions)? Address the question by adopting the perspective of a financial analyst who can only use the details shown within the balance sheet. consolidated balance sheet total assets total liabilities accounts receivable, net trade receivables"
+     ],
+     "doc_filter": [
+      "AMCOR_2020_10K"
+     ]
+    },
+    {
+     "id": "financebench_id_06741",
+     "type": "numeric",
+     "question": "What is the FY2018 - FY2020 3 year average unadjusted EBITDA % margin for Walmart? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization from the cash flow statement. Answer in units of percents and round to one decimal place. Calculate what was asked by utilizing the line items clearly shown in the P&L statement and the cash flow statement.",
+     "gold": "6.2%",
+     "answer": "To calculate the FY2018 - FY2020 3-year average unadjusted EBITDA % margin for Walmart, we need to follow these steps:\n\n### Step 1: Define Unadjusted EBITDA\nUnadjusted EBITDA is defined as **unadjusted operating income + depreciation and amortization**.\n\n### Step 2: Extract Required Data\nFrom the provided documents:\n\n#### From the Consolidated Statements of Income (Page 5):\n- **Operating income**:\n  - FY2020: $20,568 million\n  - FY2019: $21,957 million\n  - FY2018: $20,437 million\n\n#### From the Consolidated Statements of Cash Flows (Page 1):\n- **Depreciation and amortization**:\n  - FY2020: $10,987 million\n  - FY2019: $10,678 million\n  - FY2018: $10,529 million\n\n#### From the Consolidated Statements of Income (Page 5):\n- **Total revenues**:\n  - FY2020: $523,964 million\n  - FY2019: $514,405 million\n  - FY2018: $500,343 million\n\n### Step 3: Calculate Unadjusted EBITDA for Each Year\nUnadjusted EBITDA = Operating income + Depreciation and amortization\n\n- **FY2020**:\n  \\[\n  \\text{Unadjusted EBITDA}_{2020} = 20,568 + 10,987 = 31,555 \\text{ million}\n  \\]\n\n- **FY2019**:\n  \\[\n  \\text{Unadjusted EBITDA}_{2019} = 21,957 + 10,678 = 32,635 \\text{ million}\n  \\]\n\n- **FY2018**:\n  \\[\n  \\text{Unadjusted EBITDA}_{2018} = 20,437 + 10,529 = 30,966 \\text{ million}\n  \\]\n\n### Step 4: Calculate Unadjusted EBITDA Margin for Each Year\nUnadjusted EBITDA Margin = (Un",
+     "abstained": false,
+     "f1": 0.0,
+     "number_match": false,
+     "full_answer": "To calculate the FY2018 - FY2020 3-year average unadjusted EBITDA % margin for Walmart, we need to follow these steps:\n\n### Step 1: Define Unadjusted EBITDA\nUnadjusted EBITDA is defined as **unadjusted operating income + depreciation and amortization**.\n\n### Step 2: Extract Required Data\nFrom the provided documents:\n\n#### From the Consolidated Statements of Income (Page 5):\n- **Operating income**:\n  - FY2020: $20,568 million\n  - FY2019: $21,957 million\n  - FY2018: $20,437 million\n\n#### From the Consolidated Statements of Cash Flows (Page 1):\n- **Depreciation and amortization**:\n  - FY2020: $10,987 million\n  - FY2019: $10,678 million\n  - FY2018: $10,529 million\n\n#### From the Consolidated Statements of Income (Page 5):\n- **Total revenues**:\n  - FY2020: $523,964 million\n  - FY2019: $514,405 million\n  - FY2018: $500,343 million\n\n### Step 3: Calculate Unadjusted EBITDA for Each Year\nUnadjusted EBITDA = Operating income + Depreciation and amortization\n\n- **FY2020**:\n  \\[\n  \\text{Unadjusted EBITDA}_{2020} = 20,568 + 10,987 = 31,555 \\text{ million}\n  \\]\n\n- **FY2019**:\n  \\[\n  \\text{Unadjusted EBITDA}_{2019} = 21,957 + 10,678 = 32,635 \\text{ million}\n  \\]\n\n- **FY2018**:\n  \\[\n  \\text{Unadjusted EBITDA}_{2018} = 20,437 + 10,529 = 30,966 \\text{ million}\n  \\]\n\n### Step 4: Calculate Unadjusted EBITDA Margin for Each Year\nUnadjusted EBITDA Margin = (Un",
+     "model_final": "",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 1.0,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "sources": [
+      "WALMART_2020_10K p55",
+      "WALMART_2020_10K p34",
+      "WALMART_2020_10K p34",
+      "WALMART_2020_10K p46",
+      "WALMART_2020_10K p50",
+      "WALMART_2020_10K p82",
+      "WALMART_2020_10K p33",
+      "WALMART_2020_10K p79"
+     ],
+     "search_queries": [
+      "What is the FY2018 - FY2020 3 year average unadjusted EBITDA % margin for Walmart? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization from the cash flow statement. Answer in units of percents and round to one decimal place. Calculate what was asked by utilizing the line items clearly shown in the P&L statement and the cash flow statement.",
+      "What is the FY2018 - FY2020 3 year average unadjusted EBITDA % margin for Walmart? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization from the cash flow statement. Answer in units of percents and round to one decimal place. Calculate what was asked by utilizing the line items clearly shown in the P&L statement and the cash flow statement. operating income depreciation and amortization depreciation and amortization operating income operating profit net revenues consolidated statement of cash flows investing activities operating activities consolidated statement of income"
+     ],
+     "doc_filter": [
+      "WALMART_2020_10K"
+     ]
+    },
+    {
+     "id": "financebench_id_00799",
+     "type": "numeric",
+     "question": "Has AMCOR's quick ratio improved or declined between FY2023 and FY2022? If the quick ratio is not something that a financial analyst would ask about a company like this, then state that and explain why.",
+     "gold": "The quick ratio has slightly improved from 0.67 times to 0.69 times between FY 2023 and FY 2022.(3.4% jump)",
+     "answer": "Cannot be determined based on the provided documents.",
+     "abstained": false,
+     "f1": 0.0,
+     "number_match": false,
+     "full_answer": "The quick ratio is a liquidity metric that measures a company's ability to meet its short-term obligations with its most liquid assets. It is calculated as:\n\n\\[ \\text{Quick Ratio} = \\frac{\\text{Cash and Cash Equivalents} + \\text{Marketable Securities} + \\text{Accounts Receivable}}{\\text{Current Liabilities}} \\]\n\nHowever, the provided documents do not include detailed breakdowns of current assets (such as accounts receivable) and current liabilities for Amcor plc for the fiscal years ended June 30, 2023, and June 30, 2022. The balance sheets in the documents only provide aggregate figures for total liabilities and shareholders' equity, without separating current and non-current components.\n\nWithout the specific figures for cash and cash equivalents, accounts receivable, marketable securities, and current liabilities, it is not possible to calculate the quick ratio for Amcor plc for FY2023 and FY2022. Therefore, it is not possible to determine whether Amcor's quick ratio has improved or declined between these two fiscal years based on the provided documents.\n\n### Explanation Regarding Relevance of Quick Ratio\nThe quick ratio is generally a useful metric for assessing a company's short-term liquidity, especially for firms with significant current assets and liabilities. However, for large, diversified corporations like Amcor plc, which operate in multiple sectors and have complex financial structures, other liquidity metrics—such as the current ratio, operating cash flow, and debt-to-equity ratio—might be more relevant. Additionally, analysts often look at cash flow statements and working capital management for a comprehensive view of liquidity.\n\nSince the necessary detailed data to compute the quick ratio is not provided, we cannot assess its change between FY2023 and FY2022.\n\nFinal answer: Cannot be determined based on the provided documents.",
+     "model_final": "Cannot be determined based on the provided documents.",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 1.0,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "sources": [
+      "AMCOR_2023_10K p52",
+      "AMCOR_2023_10K p51",
+      "AMCOR_2023_10K p108",
+      "AMCOR_2023_10K p113",
+      "AMCOR_2023_10K p47",
+      "AMCOR_2023_10K p52",
+      "AMCOR_2023_10K p53",
+      "AMCOR_2023_10K p113"
+     ],
+     "search_queries": [
+      "Has AMCOR's quick ratio improved or declined between FY2023 and FY2022? If the quick ratio is not something that a financial analyst would ask about a company like this, then state that and explain why.",
+      "Has AMCOR's quick ratio improved or declined between FY2023 and FY2022? If the quick ratio is not something that a financial analyst would ask about a company like this, then state that and explain why. cash and cash equivalents short-term investments accounts receivable total current liabilities"
+     ],
+     "doc_filter": [
+      "AMCOR_2023_10K"
+     ]
+    },
+    {
+     "id": "financebench_id_00605",
+     "type": "reasoning",
+     "question": "What percent of Ulta Beauty's total spend on stock repurchases for FY 2023 occurred in Q4 of FY2023?",
+     "gold": "36%. The answer here assumes FY2023 refers to the 12 months ended on January 28, 2023 (although the company refers to this period as its fiscal 2022.",
+     "answer": "I don't know based on the provided documents.",
+     "abstained": true,
+     "f1": 0.0,
+     "number_match": false,
+     "full_answer": "To determine the percentage of Ulta Beauty's total spend on stock repurchases for FY 2023 that occurred in Q4 of FY2023, we need to follow these steps:\n\n1. Identify the stock repurchase amount for Q4 of FY2023.\n2. Identify the total stock repurchase amount for FY 2023.\n3. Calculate the percentage.\n\n### Step 1: Stock Repurchase Amount for Q4 of FY2023\nFrom the provided documents, we can see the stock repurchase information in the **Consolidated Statements of Cash Flows** for the 52 weeks ended January 28, 2023 (FY2023).\n\nIn the **Financing activities** section of the cash flow statement for FY2023, we see:\n- Repurchase of common shares: **$900,033 thousand** for the entire year [7].\n\nHowever, the document does not break down the repurchases by quarter. We only have the total for the year.\n\n### Step 2: Total Stock Repurchase Amount for FY 2023\nFrom the same section, the total repurchase of common shares for FY2023 is **$900,033 thousand** [7].\n\n### Step 3: Calculate the Percentage\nSince the document does not provide a breakdown of stock repurchases by quarter, we **cannot** determine what percent of Ulta Beauty's total spend on stock repurchases for FY 2023 occurred in Q4 of FY2023.\n\n### Final Answer: I don't know based on the provided documents.",
+     "model_final": "I don't know based on the provided documents.",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 0.0,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "sources": [
+      "ULTABEAUTY_2023Q4_EARNINGS p0",
+      "ULTABEAUTY_2023Q4_EARNINGS p0",
+      "ULTABEAUTY_2023Q4_EARNINGS p7",
+      "ULTABEAUTY_2023Q4_EARNINGS p8",
+      "ULTABEAUTY_2023Q4_EARNINGS p3",
+      "ULTABEAUTY_2023Q4_EARNINGS p5",
+      "ULTABEAUTY_2023Q4_EARNINGS p7",
+      "ULTABEAUTY_2023Q4_EARNINGS p6"
+     ],
+     "search_queries": [
+      "What percent of Ulta Beauty's total spend on stock repurchases for FY 2023 occurred in Q4 of FY2023?"
+     ],
+     "doc_filter": [
+      "ULTABEAUTY_2023Q4_EARNINGS"
+     ]
+    },
+    {
+     "id": "financebench_id_03718",
+     "type": "numeric",
+     "question": "What is Lockheed Martin's 2 year total revenue CAGR from FY2020 to FY2022 (in units of percents and round to one decimal place)? Provide a response to the question by primarily using the statement of income.",
+     "gold": "0.4%",
+     "answer": "0.4%",
+     "abstained": false,
+     "f1": 1.0,
+     "number_match": true,
+     "full_answer": "To calculate the Compound Annual Growth Rate (CAGR) for Lockheed Martin's total revenue from FY2020 to FY2022, we will use the formula:\n\n\\[ \\text{CAGR} = \\left( \\frac{\\text{Ending Value}}{\\text{Beginning Value}} \\right)^{\\frac{1}{n}} - 1 \\]\n\nWhere:\n- Beginning Value = Total net sales in FY2020\n- Ending Value = Total net sales in FY2022\n- \\( n \\) = Number of years (2 years from 2020 to 2022)\n\nFrom the provided data in the consolidated statements of earnings (page 63 of the 10-K):\n\n- Total net sales for FY2020: $65,398 million\n- Total net sales for FY2022: $65,984 million\n\nNow, we calculate the CAGR:\n\n\\[ \\text{CAGR} = \\left( \\frac{65,984}{65,398} \\right)^{\\frac{1}{2}} - 1 \\]\n\n\\[ \\text{CAGR} = \\left( 1.00897 \\right)^{0.5} - 1 \\]\n\n\\[ \\text{CAGR} \\approx 0.00448 \\]\n\nConverting to a percentage and rounding to one decimal place:\n\n\\[ \\text{CAGR} \\approx 0.4\\% \\]\n\nFinal answer: 0.4%",
+     "model_final": "0.4%",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 1.0,
+     "citation_precision": null,
+     "invalid_citations": [],
+     "sources": [
+      "LOCKHEEDMARTIN_2022_10K p62",
+      "LOCKHEEDMARTIN_2022_10K p108",
+      "LOCKHEEDMARTIN_2022_10K p64",
+      "LOCKHEEDMARTIN_2022_10K p63",
+      "LOCKHEEDMARTIN_2022_10K p108",
+      "LOCKHEEDMARTIN_2022_10K p65",
+      "LOCKHEEDMARTIN_2022_10K p65",
+      "LOCKHEEDMARTIN_2022_10K p66"
+     ],
+     "search_queries": [
+      "What is Lockheed Martin's 2 year total revenue CAGR from FY2020 to FY2022 (in units of percents and round to one decimal place)? Provide a response to the question by primarily using the statement of income.",
+      "What is Lockheed Martin's 2 year total revenue CAGR from FY2020 to FY2022 (in units of percents and round to one decimal place)? Provide a response to the question by primarily using the statement of income. net revenues net sales total revenues total revenues net sales"
+     ],
+     "doc_filter": [
+      "LOCKHEEDMARTIN_2022_10K"
+     ]
+    },
+    {
+     "id": "financebench_id_10285",
+     "type": "factual",
+     "question": "We need to calculate a financial metric by using information only provided within the balance sheet. Please answer the following question: what is Boeing's year end FY2018 net property, plant, and equipment (in USD millions)?",
+     "gold": "$12645.00",
+     "answer": "12645 USD million",
+     "abstained": false,
+     "f1": 0.0,
+     "number_match": true,
+     "full_answer": "To determine Boeing's year-end FY2018 net property, plant, and equipment (in USD millions), we need to refer to the **Consolidated Statements of Financial Position** for the year ended December 31, 2018.\n\nFrom the provided source [2], we can see the following information under the \"Assets\" section for December 31, 2018:\n\n- **Property, plant and equipment, net**: $12,645 million\n\nThis figure represents the net property, plant, and equipment as of the end of FY2018.\n\n### Final Answer:\nFinal answer: 12645 USD million",
+     "model_final": "12645 USD million",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 1.0,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "sources": [
+      "BOEING_2018_10K p52",
+      "BOEING_2018_10K p51",
+      "BOEING_2018_10K p56",
+      "BOEING_2018_10K p55",
+      "BOEING_2018_10K p63",
+      "BOEING_2018_10K p113",
+      "BOEING_2018_10K p109",
+      "BOEING_2018_10K p48"
+     ],
+     "search_queries": [
+      "We need to calculate a financial metric by using information only provided within the balance sheet. Please answer the following question: what is Boeing's year end FY2018 net property, plant, and equipment (in USD millions)?",
+      "We need to calculate a financial metric by using information only provided within the balance sheet. Please answer the following question: what is Boeing's year end FY2018 net property, plant, and equipment (in USD millions)? consolidated balance sheet total assets total liabilities"
+     ],
+     "doc_filter": [
+      "BOEING_2018_10K"
+     ]
+    },
+    {
+     "id": "financebench_id_00995",
+     "type": "factual",
+     "question": "What are the major products and services that AMD sells as of FY22?",
+     "gold": "AMD sells server microprocessors (CPUs) and graphics processing units (GPUs), data processing units (DPUs), Field Programmable Gate Arrays (FPGAs), and Adaptive System-on-Chip (SoC) products for data centers; CPUs, accelerated processing units (APUs) that integrate CPUs and GPUs, and chipsets for desktop and notebook personal computers; discrete GPUs, and semi-custom SoC products and development services; and embedded CPUs, GPUs, APUs, FPGAs, and Adaptive SoC products.",
+     "answer": "AMD's major products and services as of FY22 include:\n\n- **Client Processors**: AMD Ryzen, AMD Ryzen PRO, Ryzen Threadripper, Ryzen Threadripper PRO, AMD Athlon, AMD Athlon PRO, and AMD PRO A-Series for desktop and notebook personal computers [1].\n- **Graphics Products**: \n  - Consumer graphics: AMD Radeon graphics and AMD Embedded Radeon graphics [1].\n  - Professional graphics: AMD Radeon PRO graphics [1].\n  - Data center graphics: Radeon Instinct, Radeon PRO V-series, and AMD Instinct accelerators for servers [1].\n- **Chipsets**: Sold under AMD trademarks [1].\n- **Server Microprocessors**: AMD EPYC processors [1].\n- **Embedded Processors**: Low-power versions of AMD Athlon, AMD Geode™, AMD Ryzen, AMD EPYC, AMD R-Series, and G-Series processors [1][2].\n- **FPGA Products**: Virtex-6, Virtex-7, Virtex UltraScale+, Kintex-7, Kintex UltraScale, Kintex UltraScale+, Artix-7, Artix UltraScale+, Spartan-6, and Spartan-7 [1][2].\n- **Adaptive SoCs**: Zynq-7000, Zynq UltraScale+ MPSoC, Zynq UltraScale+ RFSoCs, Versal HBM, Versal Premium, Versal Prime, Versal AI Core, Versal AI Edge, Vitis, and Vivado [2].\n- **Compute and Network Acceleration Boards**: Sold under the Alveo brand [2].\n- **Data Processing Units (DPUs)**: Acquired through the Pensando Systems, Inc. acquisition [3][4].\n- **Microprocessor and SoC Development Services and Technology**: Offered as part of their product portfolio [4].\n- **Semi-Custom System-on-Chip (SoC) Products**: Part of their product offerings [4].\n- **Intellectual Property (IP) Portfolio**:",
+     "abstained": false,
+     "f1": 0.2585034013605442,
+     "number_match": null,
+     "full_answer": "AMD's major products and services as of FY22 include:\n\n- **Client Processors**: AMD Ryzen, AMD Ryzen PRO, Ryzen Threadripper, Ryzen Threadripper PRO, AMD Athlon, AMD Athlon PRO, and AMD PRO A-Series for desktop and notebook personal computers [1].\n- **Graphics Products**: \n  - Consumer graphics: AMD Radeon graphics and AMD Embedded Radeon graphics [1].\n  - Professional graphics: AMD Radeon PRO graphics [1].\n  - Data center graphics: Radeon Instinct, Radeon PRO V-series, and AMD Instinct accelerators for servers [1].\n- **Chipsets**: Sold under AMD trademarks [1].\n- **Server Microprocessors**: AMD EPYC processors [1].\n- **Embedded Processors**: Low-power versions of AMD Athlon, AMD Geode™, AMD Ryzen, AMD EPYC, AMD R-Series, and G-Series processors [1][2].\n- **FPGA Products**: Virtex-6, Virtex-7, Virtex UltraScale+, Kintex-7, Kintex UltraScale, Kintex UltraScale+, Artix-7, Artix UltraScale+, Spartan-6, and Spartan-7 [1][2].\n- **Adaptive SoCs**: Zynq-7000, Zynq UltraScale+ MPSoC, Zynq UltraScale+ RFSoCs, Versal HBM, Versal Premium, Versal Prime, Versal AI Core, Versal AI Edge, Vitis, and Vivado [2].\n- **Compute and Network Acceleration Boards**: Sold under the Alveo brand [2].\n- **Data Processing Units (DPUs)**: Acquired through the Pensando Systems, Inc. acquisition [3][4].\n- **Microprocessor and SoC Development Services and Technology**: Offered as part of their product portfolio [4].\n- **Semi-Custom System-on-Chip (SoC) Products**: Part of their product offerings [4].\n- **Intellectual Property (IP) Portfolio**:",
+     "model_final": "",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 0.0,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "sources": [
+      "AMD_2022_10K p10",
+      "AMD_2022_10K p10",
+      "AMD_2022_10K p42",
+      "AMD_2022_10K p59",
+      "AMD_2022_10K p8",
+      "AMD_2022_10K p6",
+      "AMD_2022_10K p8"
+     ],
+     "search_queries": [
+      "What are the major products and services that AMD sells as of FY22?"
+     ],
+     "doc_filter": [
+      "AMD_2022_10K"
+     ]
+    },
+    {
+     "id": "financebench_id_00216",
+     "type": "numeric",
+     "question": "Does Verizon have a reasonably healthy liquidity profile based on its quick ratio for FY 2022? If the quick ratio is not relevant to measure liquidity, please state that and explain why.",
+     "gold": "No. The quick ratio was approximately 0.54 for Verizon. It indicated that Verizon does not have a healthy liquidity profile.",
+     "answer": "To determine whether Verizon has a reasonably healthy liquidity profile based on its quick ratio for FY 2022, we need to examine the relevant financial data provided in the sources. However, the quick ratio is not directly provided in the given sources. The quick ratio is calculated as:\n\n\\[ \\text{Quick Ratio} = \\frac{\\text{Cash and Cash Equivalents} + \\text{Marketable Securities} + \\text{Accounts Receivable}}{\\text{Current Liabilities}} \\]\n\nFrom the sources, we can extract the following information for FY 2022:\n\n1. **Cash and Cash Equivalents**: $2.6 billion (as of December 31, 2022) [1][3]\n2. **Accounts Receivable**: Not directly provided in the sources, but we can infer from the change in accounts receivable in the cash flow statement. The change in accounts receivable for 2022 is \\((1,978)\\) million, but this is a net change and not the ending balance [8].\n3. **Current Liabilities**: Not directly provided in the sources.\n\nSince the necessary components to calculate the quick ratio (specifically, the ending balance of accounts receivable and current liabilities) are not provided in the sources, we cannot compute the quick ratio for FY 2022.\n\n### Explanation Why Quick Ratio Might Not Be the Best Measure\nThe quick ratio is a liquidity metric that measures a company's ability to meet its short-term obligations with its most liquid assets. However, for large corporations like Verizon, which have complex financial structures and significant operating cash flows, other metrics might be more relevant to assess liquidity:\n\n1. **Operating Cash Flow**: Verizon's net cash provided by operating activities was $37,141 million in 2022 [8]. This indicates strong cash generation from core operations, which is a more comprehensive measure of liquidity for a large corporation.\n   \n2. **Free Cash Flow**: Verizon's free cash flow, calculated as net cash provided by operating activities minus capital expenditures, was",
+     "abstained": false,
+     "f1": 0.06779661016949153,
+     "number_match": false,
+     "full_answer": "To determine whether Verizon has a reasonably healthy liquidity profile based on its quick ratio for FY 2022, we need to examine the relevant financial data provided in the sources. However, the quick ratio is not directly provided in the given sources. The quick ratio is calculated as:\n\n\\[ \\text{Quick Ratio} = \\frac{\\text{Cash and Cash Equivalents} + \\text{Marketable Securities} + \\text{Accounts Receivable}}{\\text{Current Liabilities}} \\]\n\nFrom the sources, we can extract the following information for FY 2022:\n\n1. **Cash and Cash Equivalents**: $2.6 billion (as of December 31, 2022) [1][3]\n2. **Accounts Receivable**: Not directly provided in the sources, but we can infer from the change in accounts receivable in the cash flow statement. The change in accounts receivable for 2022 is \\((1,978)\\) million, but this is a net change and not the ending balance [8].\n3. **Current Liabilities**: Not directly provided in the sources.\n\nSince the necessary components to calculate the quick ratio (specifically, the ending balance of accounts receivable and current liabilities) are not provided in the sources, we cannot compute the quick ratio for FY 2022.\n\n### Explanation Why Quick Ratio Might Not Be the Best Measure\nThe quick ratio is a liquidity metric that measures a company's ability to meet its short-term obligations with its most liquid assets. However, for large corporations like Verizon, which have complex financial structures and significant operating cash flows, other metrics might be more relevant to assess liquidity:\n\n1. **Operating Cash Flow**: Verizon's net cash provided by operating activities was $37,141 million in 2022 [8]. This indicates strong cash generation from core operations, which is a more comprehensive measure of liquidity for a large corporation.\n   \n2. **Free Cash Flow**: Verizon's free cash flow, calculated as net cash provided by operating activities minus capital expenditures, was",
+     "model_final": "",
+     "calculation": "",
+     "doc_hit": 1.0,
+     "page_hit": 0.0,
+     "citation_precision": 1.0,
+     "invalid_citations": [],
+     "sources": [
+      "VERIZON_2022_10K p36",
+      "VERIZON_2022_10K p51",
+      "VERIZON_2022_10K p41",
+      "VERIZON_2022_10K p57",
+      "VERIZON_2022_10K p93",
+      "VERIZON_2022_10K p97",
+      "VERIZON_2022_10K p105",
+      "VERIZON_2022_10K p56"
+     ],
+     "search_queries": [
+      "Does Verizon have a reasonably healthy liquidity profile based on its quick ratio for FY 2022? If the quick ratio is not relevant to measure liquidity, please state that and explain why.",
+      "Does Verizon have a reasonably healthy liquidity profile based on its quick ratio for FY 2022? If the quick ratio is not relevant to measure liquidity, please state that and explain why. cash and cash equivalents short-term investments accounts receivable total current liabilities total current assets total current liabilities"
+     ],
+     "doc_filter": [
+      "VERIZON_2022_10K"
+     ]
+    }
+   ]
+  }
+ },
+ "cost_usd": 0.2466,
+ "meter": {
+  "spent_usd": 0.3916,
+  "cap_usd": 8.0,
+  "calls": 217,
+  "input_tokens": 747304,
+  "output_tokens": 19744,
+  "by_model": {
+   "eu.amazon.nova-2-lite-v1:0": {
+    "calls": 217,
+    "input_tokens": 747304,
+    "output_tokens": 19744,
+    "usd": 0.3916125840000003
+   }
+  }
+ }
+}
