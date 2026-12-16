@@ -10,6 +10,14 @@ Parameters:
     Type: String
     Default: robertomodonesi94/financial-reports-rag
     Description: owner/name of the only repository allowed to deploy (main branch only)
+  GitHubOwnerId:
+    Type: String
+    Default: "352986755"
+    Description: numeric id of the repository owner (GitHub now puts it in the OIDC subject claim)
+  GitHubRepoId:
+    Type: String
+    Default: "1453364880"
+    Description: numeric id of the repository (also in the subject claim)
   CreateOidcProvider:
     Type: String
     Default: "true"
@@ -100,7 +108,12 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubRepo}:ref:refs/heads/main"
+                token.actions.githubusercontent.com:sub:   # both subject formats, main branch only
+                  - !Sub "repo:${GitHubRepo}:ref:refs/heads/main"
+                  - !Sub
+                    - "repo:${Owner}@${GitHubOwnerId}/${Name}@${GitHubRepoId}:ref:refs/heads/main"
+                    - Owner: !Select [0, !Split ["/", !Ref GitHubRepo]]
+                      Name: !Select [1, !Split ["/", !Ref GitHubRepo]]
       Policies:
         - PolicyName: finrag-deploy
           PolicyDocument:
