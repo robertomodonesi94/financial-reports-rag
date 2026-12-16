@@ -1,3 +1,1 @@
-{"id": "2026-12-16-test-final-rag", "cost_cap": 12.0, "runs": [
- {"name": "test-rag", "split": "test", "n": 0, "modes": ["rag"]},
- {"name": "dev40-nova-pro", "split": "dev", "n": 40, "modes": ["agent", "rag"], "model": "eu.amazon.nova-pro-v1:0"}]}
+{"id": "2026-12-16-closed", "cost_cap": 12.0, "runs": []}

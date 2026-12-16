@@ -9,8 +9,9 @@ Evaluation uses the open sample of **FinanceBench** (150 questions written and c
 evidence page for each answer; [Islam et al., 2023](https://arxiv.org/abs/2311.11944)), plus unanswerable questions written by hand.
 Questions need information extraction from long PDFs, tables and numerical reasoning: a hard, realistic test for a small model.
 
-> **Status (December 2026):** finished as a portfolio project. Results below are measured; the agent is experimental and does not
-> work well yet. CI runs the 82 tests and builds and tests the Docker image on every push.
+> **Status (December 2026):** finished as a portfolio project. Results below are measured. With **Amazon Bedrock** (Nova 2 Lite)
+> the tool-using agent beats the RAG pipeline on the test set: **0.48 vs 0.31** right figures (see *Amazon Bedrock and AWS*);
+> it is served by **AWS Lambda**. CI runs the 94 tests and builds and tests the Docker image on every push.
 
 ## What is in it
 
@@ -25,6 +26,8 @@ Questions need information extraction from long PDFs, tables and numerical reaso
 | `llm.py` | One interface, three backends: local Hugging Face model in 4-bit, any OpenAI-compatible server, scripted fake for tests |
 | `eval/` | Gold dataset format, metrics (document and page hit, number match, abstention...), draft-question generator, comparison of configurations |
 | `api.py` | FastAPI service: `GET /health`, `POST /ask` |
+| `bedrock.py`, `native_agent.py` | Amazon Bedrock Converse client with a hard spending cap; agent on native tool calling, with `read_page` and a first search seeded from the RAG retrieval |
+| `deploy/` | CloudFormation bootstrap (OIDC role, ECR, S3, Lambda role), evaluation requests run by GitHub Actions, signed smoke test |
 
 ```
 FinanceBench ──► fetch: questions + PDFs ──► pages ──► chunks (with page) ──► embeddings ──► VectorIndex ─┐
@@ -175,10 +178,60 @@ Same 20 development questions, Colab L4, best variant (hybrid, per_doc, glossary
 For RAG the two models are equivalent (the gap is within noise on 40 questions). For the agent the model matters: Qwen3 follows
 the JSON protocol and uses the calculator, Mistral loops. Qwen3-8B is therefore the default.
 
-**Not working well yet:** the tool-using agent. Its remaining errors are arithmetic: right figures read, then a different number
-reported (Lockheed: formula gives 0.447, answer says 1.5%), or calculator inputs that are not in the reports. Two checks were added
-for this: the calculator refuses figures that no search returned, and a final answer that does not report the last calculation
-(allowing for rounding and percent scaling) is sent back once. With these checks the agent still gets 0.12 (17/20 answered, wrong_answer_rate 0.86): when it answers, it is usually wrong. Use the RAG pipeline; the agent is kept as an experiment.
+**Local models:** with 7-8B models the agent does not work well (0.12, wrong_answer_rate 0.86): right figures read, then a different
+number reported, or calculator inputs that are not in the reports. Two checks were added for this: the calculator refuses figures
+that no search returned, and a final answer that does not report the last calculation is sent back once. With a stronger model on
+Amazon Bedrock the same tools work: see the next section.
+
+## Amazon Bedrock and AWS
+
+The same pipeline runs with **Amazon Nova 2 Lite** on Amazon Bedrock (EU inference profile, region eu-north-1), and the agent uses
+Bedrock's **native tool calling** (Converse API) instead of the JSON protocol of the local models.
+
+**Test set (118 questions never used for tuning: 110 answerable, 83 with a figure, 8 unanswerable), run once**
+
+| | right figure | false abstention | wrong answers among those given | abstains on unanswerable | cost |
+|---|---|---|---|---|---|
+| RAG (filter + glossary + k=10) | 26/83 (0.31) | 0.25 | 0.57 | 8/8 | $0.25 |
+| **agent** | **40/83 (0.48)** | 0.19 | 0.43 | 4/8 | $2.01 |
+
+The agent gets 17 figures the RAG misses, the RAG 3 that the agent misses. Citation precision is 1.0 for both: every cited
+report is the right one, and no answer cites a source that does not exist. The agent costs about 8 times more ($0.017 per question) and takes about 17 s per question against 2.5 s.
+Its weak point is abstention: it answers 4 of the 8 unanswerable questions.
+
+**How the agent got there (development set, 40 questions, 34 with a figure)**
+
+| change | agent right figures |
+|---|---|
+| native tool calling, 6 steps (first runs on 20 questions) | 0.18 |
+| 8 steps, `read_page` (the whole page of a table) | 10/34 (0.29) |
+| **first search seeded with the RAG retrieval of the question (k=10)** | **15/34 (0.44)** |
+| discarded: ratio definitions in the prompt, 10 steps, a note to answer from the first search | no gain |
+
+The agent was losing at search: its own `search_corpus` calls return 4 short snippets, while the RAG reads 10 chunks. Handing it
+the RAG retrieval as a first tool result, and letting it read pages and calculate from there, cut false abstentions from 0.38 to 0.23.
+
+**Run-to-run noise.** The same configuration scored 0.35 and 0.18 on two runs of 20 questions at temperature 0; greedy decoding
+(`topK=1`) left 3 of 20 questions changing outcome. Changes were therefore compared on all 40 development questions and kept only
+above 3 questions of gain; on 20 questions, earlier "gains" of one question were noise.
+
+**Model or method?** Nova Pro (a larger, pricier model) on the same 40 development questions: agent 16/34, RAG 13/34, against
+15/34 and 16/34 with Nova 2 Lite. The larger model does not change the picture: the gain comes from the agent design.
+
+**Infrastructure** (`deploy/bootstrap.yaml`, `.github/workflows/eval-aws.yml`, `deploy-aws.yml`)
+
+- **No keys stored anywhere.** GitHub Actions gets short-lived credentials through **OIDC**; the IAM role trusts only the `main`
+  branch of this repository and holds only the permissions that evaluation and deploy need.
+- **Evaluations as code.** Pushing `eval/request.json` runs the requested evaluations on Bedrock; results and the total spend are
+  committed to the `eval-results` branch. A **spending cap** in the client refuses any call that could pass the budget.
+- **Serverless API.** `deploy-aws.yml` builds the index, uploads it to **S3**, pushes a container image to **ECR** and updates an
+  **AWS Lambda** function (FastAPI behind the Lambda Web Adapter, ONNX embeddings, no torch). The function URL requires **IAM
+  authentication** (SigV4), so nobody outside the account can call it; a signed smoke test checks `/health` and `/ask` after each deploy.
+
+Problems met on the way, each fixed in the code or the template: Bedrock API keys denied by an organisation policy (moved to IAM
+roles), OIDC subject claims that now carry numeric ids, Bedrock throttling on a new account (adaptive retries), Lambda rejecting
+multi-platform image indexes (`--provenance=false`), ECR access for Lambda (repository policy), and one-hour role sessions that
+expired in the middle of a long evaluation (requests now kept under an hour).
 
 ## API and Docker
 
@@ -224,6 +277,8 @@ If the index was built with a sentence-transformers model, build the image with 
 - Exact cosine search over tens of thousands of chunks; a vector database is not needed at this scale.
 - `number_match` checks only the first figure of the gold answer; `f1` under-scores paraphrases. Read the answers.
 - A 7B model in 4 bit follows the agent's JSON protocol imperfectly: failures are logged as `invalid` steps.
+- Bedrock results vary from run to run even at temperature 0: differences of a few questions on 40 are noise.
+- The Bedrock agent answers half of the unanswerable questions: for unsupervised use, prefer the RAG or add an abstention check.
 
 ## Data and licences
 
