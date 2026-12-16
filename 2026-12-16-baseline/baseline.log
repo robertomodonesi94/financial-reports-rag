@@ -1,0 +1,55 @@
+150 questions; downloading 20 reports into data/pdf
+20/20 reports ready
+Reading 20 PDFs (layout: rows)
+  ADOBE_2022_10K:  99 pages,  331 chunks
+  AMCOR_2020_10K: 195 pages,  530 chunks, 10 pages without text (scanned?)
+  AMCOR_2023Q2_10Q:  57 pages,  121 chunks
+  AMCOR_2023Q4_EARNINGS:  14 pages,   40 chunks
+  AMCOR_2023_10K: 156 pages,  468 chunks
+  AMD_2022_10K: 121 pages,  389 chunks
+  AMERICANWATERWORKS_2022_10K: 306 pages,  971 chunks
+  BESTBUY_2023_10K:  75 pages,  269 chunks
+  BESTBUY_2024Q2_10Q:  30 pages,   91 chunks
+  BOEING_2018_10K: 136 pages,  354 chunks
+  COCACOLA_2021_10K: 183 pages,  641 chunks
+  JPMORGAN_2021Q1_10Q: 179 pages,  551 chunks
+  LOCKHEEDMARTIN_2022_10K: 130 pages,  472 chunks
+  MGMRESORTS_2022Q4_EARNINGS:  15 pages,   43 chunks
+  PEPSICO_2021_10K: 549 pages, 1181 chunks
+  PEPSICO_2022_10K: 503 pages, 1194 chunks
+  Pfizer_2023Q2_10Q:  72 pages,  250 chunks, 1 pages without text (scanned?)
+  ULTABEAUTY_2023Q4_EARNINGS:   9 pages,   18 chunks
+  VERIZON_2022_10K: 124 pages,  437 chunks
+  WALMART_2020_10K: 170 pages,  561 chunks, 1 pages without text (scanned?)
+[0;93m2026-12-16 13:59:41.842892907 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+Traceback (most recent call last):
+  File "/home/runner/work/financial-reports-rag/financial-reports-rag/src/finrag/index.py", line 117, in get_embedder
+    import sentence_transformers  # noqa: F401
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'sentence_transformers'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/runner/work/financial-reports-rag/financial-reports-rag/src/finrag/__main__.py", line 147, in <module>
+    main()
+  File "/home/runner/work/financial-reports-rag/financial-reports-rag/src/finrag/__main__.py", line 114, in main
+    report = run(cfg, args.n, tuple(args.mode or ["agent"]), out=args.out, split=args.split)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/financial-reports-rag/financial-reports-rag/src/finrag/dev_eval.py", line 59, in run
+    dev = prepare(cfg, n, log, split)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/financial-reports-rag/financial-reports-rag/src/finrag/dev_eval.py", line 52, in prepare
+    ingest(cfg, log)
+  File "/home/runner/work/financial-reports-rag/financial-reports-rag/src/finrag/pipeline.py", line 70, in ingest
+    embedder = get_embedder(cfg.embedder)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/financial-reports-rag/financial-reports-rag/src/finrag/index.py", line 120, in get_embedder
+    return OnnxEmbedder(name, name=name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/financial-reports-rag/financial-reports-rag/src/finrag/index.py", line 68, in __init__
+    self.tokenizer.enable_truncation(max_length)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'tokenizers.Tokenizer' object has no attribute 'enable_truncation'
