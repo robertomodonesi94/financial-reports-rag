@@ -68,8 +68,9 @@ jobs:
       - name: Build and push the image
         run: |
           aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO_URI%%/*}"
-          docker build -f Dockerfile.lambda -t "$REPO_URI:$GITHUB_SHA" .
-          docker push "$REPO_URI:$GITHUB_SHA"
+          # Lambda takes a single-platform image manifest: no provenance/SBOM attestations, which turn it into an index
+          docker buildx build --platform linux/amd64 --provenance=false --sbom=false -f Dockerfile.lambda \
+            -t "$REPO_URI:$GITHUB_SHA" --push .
 
       - name: Create or update the function
         run: |
