@@ -1,0 +1,45 @@
+Reading 20 PDFs (layout: rows)
+  ADOBE_2022_10K:  99 pages,  331 chunks
+  AMCOR_2020_10K: 195 pages,  530 chunks, 10 pages without text (scanned?)
+  AMCOR_2023Q2_10Q:  57 pages,  121 chunks
+  AMCOR_2023Q4_EARNINGS:  14 pages,   40 chunks
+  AMCOR_2023_10K: 156 pages,  468 chunks
+  AMD_2022_10K: 121 pages,  389 chunks
+  AMERICANWATERWORKS_2022_10K: 306 pages,  971 chunks
+  BESTBUY_2023_10K:  75 pages,  269 chunks
+  BESTBUY_2024Q2_10Q:  30 pages,   91 chunks
+  BOEING_2018_10K: 136 pages,  354 chunks
+  COCACOLA_2021_10K: 183 pages,  641 chunks
+  JPMORGAN_2021Q1_10Q: 179 pages,  551 chunks
+  LOCKHEEDMARTIN_2022_10K: 130 pages,  472 chunks
+  MGMRESORTS_2022Q4_EARNINGS:  15 pages,   43 chunks
+  PEPSICO_2021_10K: 549 pages, 1181 chunks
+  PEPSICO_2022_10K: 503 pages, 1194 chunks
+  Pfizer_2023Q2_10Q:  72 pages,  250 chunks, 1 pages without text (scanned?)
+  ULTABEAUTY_2023Q4_EARNINGS:   9 pages,   18 chunks
+  VERIZON_2022_10K: 124 pages,  437 chunks
+  WALMART_2020_10K: 170 pages,  561 chunks, 1 pages without text (scanned?)
+Index saved: 8912 chunks from 20 documents -> data/index
+  10/20 questions
+  20/20 questions
+agent: {"n_answerable": 20, "n_unanswerable": 0, "doc_hit": null, "page_hit": null, "number_match": 0.235, "f1": 0.146, "citation_precision": 1.0, "false_abstention": 0.35, "wrong_answer_rate": 0.667, "abstention_accuracy": null, "invalid_citation_rate": 0.0, "errors": 0, "seconds": 354, "cost_usd": 0.2868}
+{
+ "agent": {
+  "n_answerable": 20,
+  "n_unanswerable": 0,
+  "doc_hit": null,
+  "page_hit": null,
+  "number_match": 0.235,
+  "f1": 0.146,
+  "citation_precision": 1.0,
+  "false_abstention": 0.35,
+  "wrong_answer_rate": 0.667,
+  "abstention_accuracy": null,
+  "invalid_citation_rate": 0.0,
+  "errors": 0,
+  "seconds": 354,
+  "cost_usd": 0.2868
+ }
+}
+cost of this run: 0.2868 USD; total 1.2512 of 8.0
+[0;93m2026-12-16 14:53:45.934383892 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
