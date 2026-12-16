@@ -1,1 +1,1 @@
-{"id": "2026-12-16-iter2-read-page", "cost_cap": 8.0, "runs": [{"name": "read_page", "split": "dev", "n": 20, "modes": ["agent"]}]}
+{"id": "2026-12-16-iter3-definitions", "cost_cap": 8.0, "runs": [{"name": "definitions", "split": "dev", "n": 20, "modes": ["agent"]}]}
