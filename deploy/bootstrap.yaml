@@ -1,18 +1,11 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >
-  finrag bootstrap, created once by hand in eu-north-1: budget alerts, GitHub Actions deploy role (OIDC, no stored keys),
+  finrag bootstrap, created once by hand in eu-north-1: GitHub Actions deploy role (OIDC, no stored keys),
   ECR repository, S3 bucket for the index, IAM role and log group of the Lambda function. The function itself is created
-  by .github/workflows/deploy-aws.yml.
+  by .github/workflows/deploy-aws.yml. The budget alerts are set by hand in Billing > Budgets (AWS::Budgets::Budget is
+  not available to this account's CloudFormation in eu-north-1).
 
 Parameters:
-  AlertEmail:
-    Type: String
-    Description: Email that receives the budget alerts
-    AllowedPattern: ".+@.+"
-  MonthlyBudgetUsd:
-    Type: Number
-    Default: 20
-    Description: Monthly budget in USD; alerts at 25%, 50% and 75% spent, and when the forecast passes 100%
   GitHubRepo:
     Type: String
     Default: robertomodonesi94/financial-reports-rag
@@ -27,24 +20,6 @@ Conditions:
   MakeOidc: !Equals [!Ref CreateOidcProvider, "true"]
 
 Resources:
-  Budget:
-    Type: AWS::Budgets::Budget
-    Properties:
-      Budget:
-        BudgetName: finrag-monthly
-        BudgetType: COST
-        TimeUnit: MONTHLY
-        BudgetLimit: {Amount: !Ref MonthlyBudgetUsd, Unit: USD}
-      NotificationsWithSubscribers:
-        - Notification: {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 25, ThresholdType: PERCENTAGE}
-          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlertEmail}]
-        - Notification: {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50, ThresholdType: PERCENTAGE}
-          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlertEmail}]
-        - Notification: {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 75, ThresholdType: PERCENTAGE}
-          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlertEmail}]
-        - Notification: {NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE}
-          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlertEmail}]
-
   GitHubOidc:
     Type: AWS::IAM::OIDCProvider
     Condition: MakeOidc
