@@ -85,7 +85,12 @@ def evaluate(examples: list[dict], pipeline: Pipeline, mode: str = "rag", scope:
         rag = pipeline.rag(**overrides)
         rows = [run_retrieval(ex, rag, scope) for ex in examples if ex["type"] != "unanswerable"]
         return {"summary": summarize_retrieval(rows), "rows": rows}
-    runner, system = (run_rag, pipeline.rag(**overrides)) if mode == "rag" else (run_agent, pipeline.agent(**overrides))
+    if mode == "rag":
+        runner, system = run_rag, pipeline.rag(**overrides)
+    elif mode.startswith("llamaindex-"):         # llamaindex-default, llamaindex-hybrid: same scoring as the RAG
+        runner, system = run_rag, pipeline.llamaindex(mode.split("-", 1)[1], **overrides)
+    else:
+        runner, system = run_agent, pipeline.agent(**overrides)
     rows = []
     for n, ex in enumerate(examples, 1):
         try:

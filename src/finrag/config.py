@@ -18,6 +18,10 @@ class Config:
     overlap_words: int = 40
     # retrieval
     embedder: str = "sentence-transformers/all-MiniLM-L6-v2"  # "hashing" = no-download lexical baseline
+    vector_store: str = "numpy"   # numpy: exact cosine in memory | qdrant: a Qdrant collection (HNSW)
+    qdrant_url: str = "http://localhost:6333"   # or "memory" (qdrant-client local mode, no server)
+    qdrant_collection: str = "finrag"
+    qdrant_hnsw_ef: int = 128     # search-time breadth of the HNSW graph: higher = closer to exact, slower
     top_k: int = 5
     hybrid: bool = True
     query_rewrite: str = "none"   # none | glossary | llm: extra search phrasings in filing vocabulary

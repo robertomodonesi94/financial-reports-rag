@@ -67,7 +67,7 @@ class Retriever:
             if not allowed.any():
                 return []
         qvec = self.embedder.encode([query])[0]
-        dense = self.index.search(qvec, max(k, self.pool) if self.hybrid else k, mask=allowed)
+        dense = self.index.search(qvec, max(k, self.pool) if self.hybrid else k, mask=allowed, doc_ids=doc_ids)
         if not self.hybrid:
             return [Hit(self.index.chunks[i], s, dense_rank=r + 1) for r, (i, s) in enumerate(dense[:k])]
         bm = self._bm25.scores(query)

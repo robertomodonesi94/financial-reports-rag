@@ -136,8 +136,10 @@ class VectorIndex:
         matrix = np.vstack(parts) if parts else np.zeros((0, embedder.dim), dtype=np.float32)
         return cls(chunks, matrix, embedder.name)
 
-    def search(self, query_vec: np.ndarray, k: int = 5, mask: np.ndarray | None = None) -> list[tuple[int, float]]:
-        """Exact cosine search. mask (bool per chunk) keeps only some chunks."""
+    def search(self, query_vec: np.ndarray, k: int = 5, mask: np.ndarray | None = None,
+               doc_ids: list[str] | None = None) -> list[tuple[int, float]]:
+        """Exact cosine search. mask (bool per chunk) keeps only some chunks; doc_ids is for stores that filter on
+        metadata (Qdrant) and is ignored here, where the mask already says the same."""
         if not len(self.chunks):
             return []
         scores = self.matrix @ query_vec.astype(np.float32)

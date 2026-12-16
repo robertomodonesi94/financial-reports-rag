@@ -4,8 +4,9 @@ writes everything under results/<id>/, which the workflow pushes to the eval-res
 request.json: {"id": "...", "cost_cap": 12.0, "runs": [{"name": "...", "split": "dev", "n": 20,
                "modes": ["agent", "rag"], "model": null, "impl": null, "tools": null, "config": {"bedrock_top_k": 1}}]}
 "config" overrides values of configs/bedrock-actions.yaml for that run only.
-The role's credentials last at most one hour (MaxSessionDuration in bootstrap.yaml): keep a request under that, and
-put the short runs first.
+The role's credentials last at most one hour (MaxSessionDuration in bootstrap.yaml): the workflow first runs
+`eval_request.py --prepare` (download and indexing, no AWS call), then takes the credentials; keep the runs of one
+request under an hour and put the short ones first.
 A Bedrock ping always runs first; with no runs, the request only checks that the role can call Bedrock.
 The total spend lives in results/cost.json, shared by every request, so the cap holds across runs.
 """
@@ -24,6 +25,18 @@ def sh(args: list[str], log: Path, config: str = CONFIG) -> int:
     log.write_text(ACCOUNT.sub("<account>", p.stdout + p.stderr[-4000:]), encoding="utf-8")
     print(log.read_text(encoding="utf-8")[-1500:])
     return p.returncode
+
+
+def prepare_data(request: str = "eval/request.json") -> int:
+    """Download and index what the runs need, before the workflow takes the role's one-hour credentials."""
+    req = json.loads(Path(request).read_text(encoding="utf-8"))
+    for split in sorted({r.get("split", "dev") for r in req.get("runs", [])}, reverse=True):     # test first: all reports
+        n = max(r.get("n", 20) for r in req["runs"] if r.get("split", "dev") == split)
+        p = subprocess.run([sys.executable, "-m", "finrag", "--config", CONFIG, "dev-eval", "--prepare-only", "--split", split,
+                            "--n", str(n)], check=False)
+        if p.returncode:
+            return p.returncode
+    return 0
 
 
 def main(request: str = "eval/request.json", results: str = "results") -> int:
@@ -66,4 +79,6 @@ def main(request: str = "eval/request.json", results: str = "results") -> int:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--prepare"]:
+        raise SystemExit(prepare_data(*sys.argv[2:]))
     raise SystemExit(main(*sys.argv[1:]))

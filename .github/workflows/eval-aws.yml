@@ -34,23 +34,27 @@ jobs:
           curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" \
             | python3 -c "import sys, json, base64; p = json.load(sys.stdin)['value'].split('.')[1]; c = json.loads(base64.urlsafe_b64decode(p + '=' * (-len(p) % 4))); print({k: c.get(k) for k in ('sub', 'aud', 'iss', 'ref', 'repository')})"
 
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: eu-north-1
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
       - name: Install
-        run: pip install -e ".[onnx,mcp]" "boto3>=1.35"
+        run: pip install -e ".[onnx,mcp,llamaindex]" "boto3>=1.35"
 
       # Downloaded reports and their index, rebuilt only when chunking, parsing or embedding code changes
       - uses: actions/cache@v4
         with:
           path: data
           key: eval-data-${{ hashFiles('src/finrag/chunking.py', 'src/finrag/financebench.py', 'src/finrag/index.py', 'src/finrag/dev_eval.py') }}
+
+      # Before the credentials: they last one hour, and indexing every report for the test split takes a good part of it
+      - name: Download and index the reports the runs need (no AWS call)
+        run: python deploy/eval_request.py --prepare eval/request.json
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
 
       - name: Run the request
         run: python deploy/eval_request.py eval/request.json results

@@ -66,14 +66,22 @@ def main(argv: list[str] | None = None) -> None:
     d = sub.add_parser("dev-eval", help="dev questions only: download and index just their reports, then evaluate "
                                          "(best variant, per_doc); used with Bedrock in CPU-only sessions")
     d.add_argument("--n", type=int, default=20, help="first N dev questions (default 20, as in the README agent table)")
-    d.add_argument("--mode", action="append", choices=["rag", "agent"], help="default: agent")
+    d.add_argument("--mode", action="append", choices=["rag", "agent", "llamaindex-default", "llamaindex-hybrid"],
+                   help="default: agent; llamaindex-*: the RAG rebuilt with LlamaIndex (llamaindex_rag.py)")
     d.add_argument("--out", default="data/eval/dev_eval.json")
     d.add_argument("--split", choices=["dev", "test"], default="dev", help="test: report once, at the end (indexes all reports)")
     d.add_argument("--model", help="override llm_model, e.g. eu.amazon.nova-pro-v1:0")
     d.add_argument("--impl", choices=["json", "native"], help="override agent_impl")
     d.add_argument("--tools", choices=["local", "mcp"], help="override agent_tools (mcp: the agent calls the MCP server)")
+    d.add_argument("--prepare-only", action="store_true", help="download and index the reports the questions need, then stop "
+                   "(no LLM call: run it before the cloud credentials, which last one hour)")
     d.add_argument("--cost-file", help="override cost_file (total spend kept across runs)")
     d.add_argument("--cost-cap", type=float, help="override cost_cap_usd")
+
+    v = sub.add_parser("bench-store", help="exact NumPy index against Qdrant on the dev questions (no LLM, cost zero)")
+    v.add_argument("--qdrant-url", default="http://localhost:6333")
+    v.add_argument("--repeats", type=int, default=3, help="timing passes over the questions")
+    v.add_argument("--out", default="data/eval/bench_store.json")
 
     s = sub.add_parser("mcp", help="serve the agent's tools over the Model Context Protocol (stdio by default)")
     s.add_argument("--http", action="store_true", help="Streamable HTTP at http://HOST:PORT/mcp instead of stdio")
@@ -114,13 +122,21 @@ def main(argv: list[str] | None = None) -> None:
     elif args.cmd == "dev-eval":
         from dataclasses import replace
 
-        from .dev_eval import run
+        from .dev_eval import SETTINGS, prepare, run
+        if args.prepare_only:
+            rows = prepare(replace(cfg, **SETTINGS), args.n, split=args.split)
+            print(f"{len(rows)} {args.split} questions ready")
+            return
         over = {"llm_model": args.model, "agent_impl": args.impl, "agent_tools": args.tools, "cost_file": args.cost_file, "cost_cap_usd": args.cost_cap}
         cfg = replace(cfg, **{k: v for k, v in over.items() if v is not None})
         report = run(cfg, args.n, tuple(args.mode or ["agent"]), out=args.out, split=args.split)
         print(json.dumps({m: r["summary"] for m, r in report["results"].items()}, indent=1))
         if "cost_usd" in report:
             print(f"cost of this run: {report['cost_usd']} USD; total {report['meter']['spent_usd']} of {report['meter']['cap_usd']}")
+    elif args.cmd == "bench-store":
+        from .bench_store import DEFAULT_STORES, bench
+        stores = {n: ({"url": args.qdrant_url, **o} if o.get("kind") != "numpy" else o) for n, o in DEFAULT_STORES.items()}
+        bench(cfg, stores, repeats=args.repeats, out=args.out)
     elif args.cmd == "mcp":
         from .mcp_server import serve
         serve(cfg, http=args.http, host=args.host, port=args.port)

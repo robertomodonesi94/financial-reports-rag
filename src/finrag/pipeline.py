@@ -93,6 +93,15 @@ class Pipeline:
                            query_rewrite=cfg.query_rewrite, auto_filter=cfg.auto_filter, docs=self.docs,
                            max_context_chars=cfg.max_context_chars)
 
+    def llamaindex(self, variant: str = "default", **overrides):
+        """The RAG rebuilt with LlamaIndex (llamaindex_rag.py), on the same chunks, vectors and LLM client."""
+        from .llamaindex_rag import LlamaIndexRAG
+
+        cfg = replace(self.cfg, **overrides) if overrides else self.cfg
+        if not hasattr(self.index, "matrix"):
+            raise ValueError("the LlamaIndex comparison needs vector_store: numpy (it builds its own vector index)")
+        return LlamaIndexRAG(self.index, self.embedder, self.llm, variant, cfg.top_k, cfg.max_new_tokens, cfg.temperature)
+
     def agent(self, **overrides):
         cfg = replace(self.cfg, **overrides) if overrides else self.cfg
         if cfg.agent_tools == "mcp":           # the same tools, served by `python -m finrag mcp` in a subprocess
@@ -114,7 +123,9 @@ class Pipeline:
 
 
 def load_pipeline(cfg: Config, llm: LLM | None = None) -> Pipeline:
-    index = VectorIndex.load(cfg.index_dir)
+    from .vector_store import open_store
+
+    index = open_store(VectorIndex.load(cfg.index_dir), cfg)
     embedder = get_embedder(index.embedder_name)
     docs = json.loads(cfg.meta_path.read_text(encoding="utf-8")) if cfg.meta_path.exists() else {}
     return Pipeline(cfg, index, embedder, llm or get_llm(cfg), docs)
