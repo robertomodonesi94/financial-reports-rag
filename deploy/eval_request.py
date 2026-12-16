@@ -4,6 +4,8 @@ writes everything under results/<id>/, which the workflow pushes to the eval-res
 request.json: {"id": "...", "cost_cap": 12.0, "runs": [{"name": "...", "split": "dev", "n": 20,
                "modes": ["agent", "rag"], "model": null, "impl": null, "config": {"bedrock_top_k": 1}}]}
 "config" overrides values of configs/bedrock-actions.yaml for that run only.
+The role's credentials last at most one hour (MaxSessionDuration in bootstrap.yaml): keep a request under that, and
+put the short runs first.
 A Bedrock ping always runs first; with no runs, the request only checks that the role can call Bedrock.
 The total spend lives in results/cost.json, shared by every request, so the cap holds across runs.
 """
