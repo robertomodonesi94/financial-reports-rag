@@ -1,0 +1,150 @@
+150 questions; downloading 84 reports into data/pdf
+84/84 reports ready
+Reading 84 PDFs (layout: rows)
+  3M_2018_10K: 160 pages,  540 chunks
+  3M_2022_10K: 252 pages,  862 chunks
+  3M_2023Q2_10Q:  92 pages,  327 chunks
+  ACTIVISIONBLIZZARD_2019_10K: 198 pages,  594 chunks
+  ADOBE_2015_10K: 116 pages,  385 chunks
+  ADOBE_2016_10K: 112 pages,  375 chunks
+  ADOBE_2017_10K: 107 pages,  360 chunks
+  ADOBE_2022_10K:  99 pages,  331 chunks
+  AES_2022_10K: 257 pages,  859 chunks, 2 pages without text (scanned?)
+  AMAZON_2017_10K:  85 pages,  274 chunks
+  AMAZON_2019_10K:  83 pages,  253 chunks
+  AMCOR_2020_10K: 195 pages,  530 chunks, 10 pages without text (scanned?)
+  AMCOR_2022_8K_dated-2022-07-01:   9 pages,   24 chunks
+  AMCOR_2023Q2_10Q:  57 pages,  121 chunks
+  AMCOR_2023Q4_EARNINGS:  14 pages,   40 chunks
+  AMCOR_2023_10K: 156 pages,  468 chunks
+  AMD_2015_10K: 215 pages,  720 chunks
+  AMD_2022_10K: 121 pages,  389 chunks
+  AMERICANEXPRESS_2022_10K: 260 pages,  784 chunks
+  AMERICANWATERWORKS_2020_10K: 152 pages,  563 chunks
+  AMERICANWATERWORKS_2021_10K: 181 pages,  618 chunks, 4 pages without text (scanned?)
+  AMERICANWATERWORKS_2022_10K: 306 pages,  971 chunks
+  BESTBUY_2017_10K: 109 pages,  332 chunks, 1 pages without text (scanned?)
+  BESTBUY_2019_10K: 107 pages,  332 chunks, 2 pages without text (scanned?)
+  BESTBUY_2023_10K:  75 pages,  269 chunks
+  BESTBUY_2024Q2_10Q:  30 pages,   91 chunks
+  BLOCK_2016_10K: 121 pages,  361 chunks
+  BLOCK_2020_10K: 158 pages,  508 chunks
+  BOEING_2018_10K: 136 pages,  354 chunks
+  BOEING_2022_10K: 190 pages,  486 chunks, 1 pages without text (scanned?)
+  COCACOLA_2017_10K: 197 pages,  679 chunks
+  COCACOLA_2021_10K: 183 pages,  641 chunks
+  COCACOLA_2022_10K: 183 pages,  623 chunks
+  CORNING_2020_10K: 138 pages,  394 chunks
+  CORNING_2021_10K: 125 pages,  379 chunks
+  CORNING_2022_10K: 159 pages,  453 chunks
+  COSTCO_2021_10K:  76 pages,  204 chunks
+  CVSHEALTH_2018_10K: 392 pages, 1320 chunks, 2 pages without text (scanned?)
+  CVSHEALTH_2022_10K: 213 pages,  774 chunks, 1 pages without text (scanned?)
+  FOOTLOCKER_2022_8K_dated-2022-05-20:   4 pages,    7 chunks
+  FOOTLOCKER_2022_8K_dated_2022-08-19:  31 pages,   87 chunks
+  GENERALMILLS_2019_10K: 140 pages,  412 chunks
+  GENERALMILLS_2020_10K: 127 pages,  409 chunks
+  GENERALMILLS_2022_10K: 127 pages,  383 chunks, 8 pages without text (scanned?)
+  JOHNSON_JOHNSON_2022Q4_EARNINGS:  24 pages,   48 chunks
+  JOHNSON_JOHNSON_2022_10K: 151 pages,  474 chunks
+  JOHNSON_JOHNSON_2023Q2_EARNINGS:  24 pages,   50 chunks
+  JOHNSON_JOHNSON_2023_8K_dated-2023-08-30:  27 pages,   55 chunks
+  JPMORGAN_2021Q1_10Q: 179 pages,  551 chunks
+  JPMORGAN_2022Q2_10Q: 197 pages,  593 chunks
+  JPMORGAN_2022_10K: 382 pages, 1392 chunks
+  JPMORGAN_2023Q2_10Q: 217 pages,  677 chunks
+  KRAFTHEINZ_2019_10K: 152 pages,  506 chunks
+  LOCKHEEDMARTIN_2020_10K: 132 pages,  483 chunks
+  LOCKHEEDMARTIN_2021_10K: 136 pages,  495 chunks
+  LOCKHEEDMARTIN_2022_10K: 130 pages,  472 chunks
+  MGMRESORTS_2018_10K: 188 pages,  622 chunks, 1 pages without text (scanned?)
+  MGMRESORTS_2020_10K: 150 pages,  534 chunks
+  MGMRESORTS_2022Q4_EARNINGS:  15 pages,   43 chunks
+  MGMRESORTS_2022_10K: 220 pages,  660 chunks
+  MGMRESORTS_2023Q2_10Q:  62 pages,  166 chunks
+  MICROSOFT_2016_10K: 121 pages,  370 chunks
+  MICROSOFT_2023_10K: 116 pages,  324 chunks, 1 pages without text (scanned?)
+  NETFLIX_2015_10K:  72 pages,  218 chunks
+  NETFLIX_2017_10K:  73 pages,  222 chunks
+  NIKE_2018_10K:  97 pages,  368 chunks
+  NIKE_2019_10K: 104 pages,  350 chunks
+  NIKE_2021_10K: 109 pages,  374 chunks
+  NIKE_2023_10K: 106 pages,  349 chunks
+  PAYPAL_2022_10K: 134 pages,  438 chunks
+  PEPSICO_2021_10K: 549 pages, 1181 chunks
+  PEPSICO_2022_10K: 503 pages, 1194 chunks
+  PEPSICO_2023Q1_EARNINGS:  16 pages,   35 chunks
+  PEPSICO_2023_8K_dated-2023-05-05:   5 pages,    7 chunks
+  PEPSICO_2023_8K_dated-2023-05-30: 172 pages,  537 chunks
+  PFIZER_2021_10K: 143 pages,  621 chunks
+  Pfizer_2023Q2_10Q:  72 pages,  250 chunks, 1 pages without text (scanned?)
+  ULTABEAUTY_2023Q4_EARNINGS:   9 pages,   18 chunks
+  ULTABEAUTY_2023_10K: 105 pages,  305 chunks
+  VERIZON_2021_10K: 120 pages,  433 chunks
+  VERIZON_2022_10K: 124 pages,  437 chunks
+  WALMART_2018_10K: 304 pages,  922 chunks, 1 pages without text (scanned?)
+  WALMART_2019_10K: 155 pages,  419 chunks, 29 pages without text (scanned?)
+  WALMART_2020_10K: 170 pages,  561 chunks, 1 pages without text (scanned?)
+Index saved: 37640 chunks from 84 documents -> data/index
+  10/118 questions
+  20/118 questions
+  30/118 questions
+  40/118 questions
+  50/118 questions
+  60/118 questions
+  70/118 questions
+  80/118 questions
+  90/118 questions
+  100/118 questions
+  110/118 questions
+  118/118 questions
+agent: {"n_answerable": 110, "n_unanswerable": 8, "doc_hit": null, "page_hit": null, "number_match": 0.482, "f1": 0.21, "citation_precision": 1.0, "false_abstention": 0.191, "wrong_answer_rate": 0.429, "abstention_accuracy": 0.5, "invalid_citation_rate": 0.0, "errors": 0, "seconds": 1956, "cost_usd": 2.0134}
+  10/118 questions
+  20/118 questions
+  30/118 questions
+  40/118 questions
+  50/118 questions
+  60/118 questions
+  70/118 questions
+  80/118 questions
+  90/118 questions
+  100/118 questions
+  110/118 questions
+  118/118 questions
+rag: {"n_answerable": 110, "n_unanswerable": 8, "doc_hit": 1.0, "page_hit": 0.597, "number_match": 0.241, "f1": 0.09, "citation_precision": 1.0, "false_abstention": 0.464, "wrong_answer_rate": 0.565, "abstention_accuracy": 1.0, "invalid_citation_rate": 0.0, "errors": 41, "seconds": 252, "cost_usd": 0.1669}
+{
+ "agent": {
+  "n_answerable": 110,
+  "n_unanswerable": 8,
+  "doc_hit": null,
+  "page_hit": null,
+  "number_match": 0.482,
+  "f1": 0.21,
+  "citation_precision": 1.0,
+  "false_abstention": 0.191,
+  "wrong_answer_rate": 0.429,
+  "abstention_accuracy": 0.5,
+  "invalid_citation_rate": 0.0,
+  "errors": 0,
+  "seconds": 1956,
+  "cost_usd": 2.0134
+ },
+ "rag": {
+  "n_answerable": 110,
+  "n_unanswerable": 8,
+  "doc_hit": 1.0,
+  "page_hit": 0.597,
+  "number_match": 0.241,
+  "f1": 0.09,
+  "citation_precision": 1.0,
+  "false_abstention": 0.464,
+  "wrong_answer_rate": 0.565,
+  "abstention_accuracy": 1.0,
+  "invalid_citation_rate": 0.0,
+  "errors": 41,
+  "seconds": 252,
+  "cost_usd": 0.1669
+ }
+}
+cost of this run: 2.1803 USD; total 6.6935 of 12.0
+[0;93m2026-12-16 19:08:32.247146078 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
