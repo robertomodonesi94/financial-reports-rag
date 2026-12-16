@@ -116,6 +116,10 @@ def test_native_agent_can_start_from_a_search_of_the_question(retriever, docs):
     assert first[1]["content"][0]["toolUse"]["input"] == {"query": "ACME capital expenditure 2022?", "k": 3}
     assert first[2]["content"][0]["toolResult"]["toolUseId"] == "seed"
     assert r.finished and "1,577" in r.answer and r.steps[0].get("seed") is True   # the seeded figures count as seen
+    assert len(first[2]["content"]) == 1                                             # no note unless asked for
+    client = ScriptedConverse([[use(1, "final_answer", answer="Capex was $1,577 million in 2022.")]])
+    NativeAgent(client, ToolBox(retriever, docs), seed_k=3, seed_note=True).run("ACME capital expenditure 2022?", doc_ids=["ACME_2022_10K"])
+    assert "run on the question for you" in client.sent[0][2]["content"][1]["text"]
 
 
 def test_native_agent_sends_back_ungrounded_answers_and_repeats(retriever, docs):

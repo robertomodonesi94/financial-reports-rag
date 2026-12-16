@@ -15,6 +15,7 @@ temperature: 0.0
 bedrock_top_k: 1                           # greedy: fewer (not zero) run-to-run changes on Bedrock
 
 agent_max_steps: 8
+agent_seed_k: 10                          # start from the RAG's search of the question (dev 40: 10/34 -> 15/34)
 agent_impl: native                        # Converse tool calling; "json" = the protocol used with the local models
 cost_cap_usd: 2.0                          # per cost_file; calls stop before the total could pass it
 cost_file: data/bedrock_cost.json
