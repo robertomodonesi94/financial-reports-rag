@@ -18,7 +18,8 @@ Rules:
 1. When the relevant report is given, search_corpus already searches inside it: do not call list_documents.
 2. Search with the line-item names that financial statements print (e.g. "purchases of property, plant and equipment" for capex,
    "cost of sales" for COGS, "net cash provided by operating activities" for operating cash flow).
-3. Never repeat a call with the same arguments: change the query instead.
+3. Never repeat a call with the same arguments: change the query instead. When a result shows the right table but not
+   the row or the year you need, call read_page with its doc_id and page instead of searching again.
 4. For every ratio, growth rate, sum or average, call calculate with figures from the search results; do not compute in your head.
 5. Answer exactly the metric the question asks for, with unit and period. Cite in sources only doc ids that appeared in tool results.
 6. If the documents do not contain the answer, call final_answer with the answer "{abstain}".
@@ -40,6 +41,11 @@ TOOL_SPECS = [
     {"name": "calculate", "description": "Evaluate an arithmetic expression with figures from the search results, "
      "e.g. a ratio or a growth rate: (1577-1373)/1373*100.",
      "inputSchema": {"json": {"type": "object", "properties": {"expression": {"type": "string"}}, "required": ["expression"]}}},
+    {"name": "read_page", "description": "The whole text of one page of a report: a full table with its header and all rows. "
+     "Use it when a search result shows the right table but not the row or the year you need.",
+     "inputSchema": {"json": {"type": "object", "properties": {
+         "doc_id": {"type": "string", "description": "report id from a search result"},
+         "page": {"type": "integer", "description": "page number from the same search result"}}, "required": ["doc_id", "page"]}}},
     {"name": "final_answer", "description": "Give the final answer to the user. Call it once, at the end.",
      "inputSchema": {"json": {"type": "object", "properties": {
          "answer": {"type": "string", "description": "the answer, with figures, unit and period"},

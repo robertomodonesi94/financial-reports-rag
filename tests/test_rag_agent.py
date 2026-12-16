@@ -301,3 +301,17 @@ def test_final_answer_must_report_the_last_calculation(retriever, docs):
     kinds = [s["type"] for s in res.steps]
     assert "ignores_calculation" in kinds and res.finished and "4.1%" in res.answer
     assert any("0.0413" in m["content"] for m in agent.llm.calls[-1] if m["role"] == "user")
+
+
+def test_read_page_returns_the_whole_page_once(retriever, docs, chunks):
+    from finrag.tools import ToolBox, ToolError, dedupe_overlap
+    assert dedupe_overlap(["a b c d e", "d e f g", "f g h"]) == "a b c d e f g h"
+    box = ToolBox(retriever, docs)
+    c = chunks[0]
+    page = box.run("read_page", {"doc_id": c.doc_id, "page": c.page + 1})
+    parts = [x for x in chunks if x.doc_id == c.doc_id and x.page == c.page]
+    assert page["page"] == c.page + 1 and all(w in page["text"] for x in parts for w in x.text.split())
+    assert len(page["text"].split()) <= sum(len(x.text.split()) for x in parts)
+    for bad in ({"doc_id": c.doc_id, "page": 999}, {"doc_id": "nope", "page": 1}, {"doc_id": c.doc_id, "page": "x"}):
+        with pytest.raises(ToolError):
+            box.run("read_page", bad)

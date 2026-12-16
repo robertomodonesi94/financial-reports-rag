@@ -45,13 +45,27 @@ def safe_eval(expression: str) -> float:
     return ev(tree)
 
 
+def dedupe_overlap(texts: list[str], max_words: int = 80) -> str:
+    """Join consecutive chunks of a page, dropping the words each one repeats from the previous chunk's end."""
+    out: list[str] = []
+    for text in texts:
+        words = text.split()
+        for n in range(min(max_words, len(out), len(words)), 0, -1):
+            if out[-n:] == words[:n]:
+                words = words[n:]
+                break
+        out.extend(words)
+    return " ".join(out)
+
+
 class ToolBox:
     """scope: reports that search_corpus is restricted to when the call gives no doc_id (set per question by the agent).
     glossary: search with the question and with its filing-vocabulary expansion, as the RAG pipeline does."""
 
-    def __init__(self, retriever: Retriever, docs: dict[str, dict], glossary: bool = False, snippet_chars: int = 900):
+    def __init__(self, retriever: Retriever, docs: dict[str, dict], glossary: bool = False, snippet_chars: int = 900,
+                 page_chars: int = 5000):
         self.retriever, self.docs = retriever, docs
-        self.glossary, self.snippet_chars = glossary, snippet_chars
+        self.glossary, self.snippet_chars, self.page_chars = glossary, snippet_chars, page_chars
         self.scope: list[str] | None = None
 
     def specs(self) -> list[dict]:
@@ -65,6 +79,8 @@ class ToolBox:
              "args": {"doc_id": "string"}},
             {"name": "calculate", "description": "Evaluate an arithmetic expression, e.g. a ratio or a growth rate: (1577-1373)/1373*100.",
              "args": {"expression": "string"}},
+            {"name": "read_page", "description": "The whole text of one page of a report (a full table, with its header and "
+             "all rows), from a doc_id and page given by search_corpus.", "args": {"doc_id": "string", "page": "integer"}},
         ]
 
     def _doc(self, args: dict) -> str:
@@ -99,4 +115,15 @@ class ToolBox:
             return rows[:80]
         if name == "calculate":
             return {"result": safe_eval(str(args.get("expression", "")))}
+        if name == "read_page":
+            doc_id = self._doc(args)
+            try:
+                page = int(args.get("page"))
+            except (TypeError, ValueError) as e:
+                raise ToolError("read_page needs an integer 'page', as given by search_corpus") from e
+            parts = sorted((c for c in self.retriever.index.chunks if c.doc_id == doc_id and c.page == page - 1),
+                           key=lambda c: c.position)
+            if not parts:
+                raise ToolError(f"page {page} of '{doc_id}' is not in the index")
+            return {"doc_id": doc_id, "page": page, "text": dedupe_overlap([c.text for c in parts])[:self.page_chars]}
         raise ToolError(f"unknown tool '{name}'")

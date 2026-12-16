@@ -1,1 +1,1 @@
-{"id": "2026-12-16-iter1-steps8", "cost_cap": 8.0, "runs": [{"name": "steps8", "split": "dev", "n": 20, "modes": ["agent"]}]}
+{"id": "2026-12-16-iter2-read-page", "cost_cap": 8.0, "runs": [{"name": "read_page", "split": "dev", "n": 20, "modes": ["agent"]}]}
