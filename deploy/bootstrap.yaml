@@ -41,6 +41,16 @@ Resources:
     Properties:
       RepositoryName: finrag-api
       ImageScanningConfiguration: {ScanOnPush: true}
+      RepositoryPolicyText:   # Lambda pulls the image itself: only for functions of this account and region
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaPull
+            Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
+            Condition:
+              StringLike:
+                aws:sourceArn: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:*"
       EmptyOnDelete: true
       LifecyclePolicy:
         LifecyclePolicyText: >
