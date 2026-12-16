@@ -13,7 +13,7 @@ bedrock_region: eu-north-1
 max_new_tokens: 400
 temperature: 0.0
 
-agent_max_steps: 6
+agent_max_steps: 8
 agent_impl: native                        # Converse tool calling; "json" = the protocol used with the local models
 cost_cap_usd: 2.0                          # per cost_file; calls stop before the total could pass it
 cost_file: data/bedrock_cost.json
