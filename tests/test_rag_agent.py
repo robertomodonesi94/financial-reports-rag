@@ -315,3 +315,10 @@ def test_read_page_returns_the_whole_page_once(retriever, docs, chunks):
     for bad in ({"doc_id": c.doc_id, "page": 999}, {"doc_id": "nope", "page": 1}, {"doc_id": c.doc_id, "page": "x"}):
         with pytest.raises(ToolError):
             box.run("read_page", bad)
+
+
+def test_calculate_refuses_complex_results():
+    from finrag.tools import ToolError, safe_eval
+    assert abs(safe_eval("(110/100)**(1/2)-1") - 0.0488) < 1e-3
+    with pytest.raises(ToolError, match="not a real number"):
+        safe_eval("(-110/100)**(1/2)")

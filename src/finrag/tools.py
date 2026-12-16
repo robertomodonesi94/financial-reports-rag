@@ -42,7 +42,10 @@ def safe_eval(expression: str) -> float:
             return _UNARY[type(node.op)](ev(node.operand))
         raise ToolError("only arithmetic is allowed")
 
-    return ev(tree)
+    value = ev(tree)
+    if isinstance(value, complex):   # e.g. a negative base to a fractional power
+        raise ToolError("the result is not a real number; check the signs of the figures")
+    return value
 
 
 def dedupe_overlap(texts: list[str], max_words: int = 80) -> str:
