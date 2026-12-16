@@ -1,15 +1,15 @@
 {
-  "spent_usd": 3.1429073610000007,
+  "spent_usd": 3.8393641770000024,
   "cap_usd": 8.0,
-  "calls": 1553,
-  "input_tokens": 6514720,
-  "output_tokens": 96773,
+  "calls": 1781,
+  "input_tokens": 8041295,
+  "output_tokens": 108326,
   "by_model": {
     "eu.amazon.nova-2-lite-v1:0": {
-      "calls": 1553,
-      "input_tokens": 6514720,
-      "output_tokens": 96773,
-      "usd": 3.1429073610000007
+      "calls": 1781,
+      "input_tokens": 8041295,
+      "output_tokens": 108326,
+      "usd": 3.8393641770000024
     }
   }
 }
