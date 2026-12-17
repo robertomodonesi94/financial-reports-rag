@@ -1,0 +1,19 @@
+# Local cluster test (kind): same manifests, a fake LLM and a one-page demo report indexed
+# by the init container, so the test needs no AWS account and no download.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: finrag
+resources:
+  - namespace.yaml
+  - ../base
+images:
+  - name: finrag-api
+    newTag: ci                       # loaded into the cluster with `kind load docker-image finrag-api:ci`
+configMapGenerator:
+  - name: finrag-config
+    behavior: replace
+    files:
+      - finrag.yaml
+      - seed.py
+patches:
+  - path: seed-index.yaml

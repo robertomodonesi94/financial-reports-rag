@@ -1,0 +1,44 @@
+# Calls the Service in a loop from inside the cluster while the Deployment restarts,
+# and fails if any call fails (the CI job applies it during `kubectl rollout restart`).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: load-check
+  namespace: finrag
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: check
+          image: finrag-api:ci
+          command:
+            - python
+            - -c
+            - |
+              import time, urllib.request
+              ok = fail = 0
+              end = time.time() + 90
+              while time.time() < end:
+                  try:
+                      urllib.request.urlopen("http://finrag-api/health", timeout=3).read()
+                      ok += 1
+                  except Exception as e:
+                      fail += 1
+                      print("failed:", e, flush=True)
+                  time.sleep(0.2)
+              print(f"health calls: {ok} ok, {fail} failed", flush=True)
+              raise SystemExit(1 if fail else 0)
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }

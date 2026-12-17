@@ -1,0 +1,15 @@
+# Base manifests for the finrag API (the image built from Dockerfile.lambda: ONNX embedder, boto3).
+# Overlays set the image tag, the config and where the index comes from.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/name: finrag
+    includeSelectors: true
+resources:
+  - deployment.yaml
+  - service.yaml
+configMapGenerator:
+  - name: finrag-config
+    files:
+      - finrag.yaml

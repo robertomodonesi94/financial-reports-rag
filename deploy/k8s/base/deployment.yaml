@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: finrag-api
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Copies the index from S3 (FINRAG_INDEX_S3=s3://bucket/prefix) into /data.
+        # Same start-up step as the Lambda image; it does nothing when the variable is empty.
+        - name: fetch-index
+          image: finrag-api
+          command: ["python", "-m", "finrag.lambda_boot"]
+          env:
+            - name: FINRAG_CONFIG
+              value: /config/finrag.yaml
+            - name: FINRAG_INDEX_S3
+              value: ""
+            - name: HOME
+              value: /tmp
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: config, mountPath: /config, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+          securityContext: &hardened
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+      containers:
+        - name: api
+          image: finrag-api
+          command: ["uvicorn", "finrag.api:app_factory", "--factory", "--host", "0.0.0.0", "--port", "8080"]
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - name: FINRAG_CONFIG
+              value: /config/finrag.yaml
+            - name: HOME
+              value: /tmp
+          volumeMounts:
+            - { name: data, mountPath: /data, readOnly: true }
+            - { name: config, mountPath: /config, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+          securityContext: *hardened
+          # Keep serving for a few seconds after the pod is marked for deletion,
+          # while the Service stops sending it new requests.
+          lifecycle:
+            preStop:
+              sleep: { seconds: 5 }
+          # The index is loaded at start-up: wait for it before sending traffic,
+          # restart the pod if /health stops answering.
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { memory: 1Gi }
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: config
+          configMap:
+            name: finrag-config

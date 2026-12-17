@@ -1,0 +1,23 @@
+# API config inside the cluster: same settings as configs/lambda.yaml (ONNX MiniLM baked into the
+# image, Amazon Bedrock through IAM credentials), with the index copied into /data by the init container.
+data_dir: /data
+embedder: sentence-transformers/all-MiniLM-L6-v2
+top_k: 10
+hybrid: true
+query_rewrite: glossary
+auto_filter: true
+max_context_chars: 10000
+
+llm_backend: bedrock
+llm_model: eu.amazon.nova-2-lite-v1:0
+bedrock_region: eu-north-1
+bedrock_transport: boto3
+max_new_tokens: 400
+temperature: 0.0
+bedrock_top_k: 1
+
+agent_max_steps: 8
+agent_seed_k: 10
+agent_impl: native
+cost_cap_usd: 1.0                # per pod
+cost_file: ""

@@ -1,0 +1,54 @@
+name: Kubernetes
+
+on:
+  push:
+    paths: ["deploy/k8s/**", "src/**", "Dockerfile.lambda", "pyproject.toml", ".github/workflows/k8s.yml"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  kind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the manifests against the Kubernetes schemas
+        run: |
+          curl -sL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          kubectl kustomize deploy/k8s/base | ./kubeconform -strict -summary
+          kubectl kustomize deploy/k8s/kind | ./kubeconform -strict -summary
+      - name: Build the API image (same Dockerfile as the Lambda function)
+        run: docker build -f Dockerfile.lambda -t finrag-api:ci .
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: finrag
+          config: deploy/k8s/kind/cluster.yaml
+      - name: Load the image into the cluster and deploy
+        run: |
+          kind load docker-image finrag-api:ci --name finrag
+          kubectl apply -k deploy/k8s/kind
+          kubectl -n finrag rollout status deployment/finrag-api --timeout=300s
+          kubectl -n finrag get pods -o wide
+      - name: Query the API through the Service
+        run: |
+          kubectl -n finrag port-forward service/finrag-api 8080:80 &
+          for i in $(seq 1 30); do curl -sf localhost:8080/health && break; sleep 1; done
+          curl -sf localhost:8080/health | grep -q '"documents":1'
+          curl -sf localhost:8080/ask -H 'content-type: application/json' \
+            -d '{"question": "What was ACME total revenue in 2022?"}' | tee answer.json
+          grep -q '"doc_id":"ACME_2022_10K"' answer.json
+      - name: Rolling restart with no failed calls
+        run: |
+          kubectl apply -f deploy/k8s/kind/load-check.yaml
+          sleep 10
+          kubectl -n finrag rollout restart deployment/finrag-api
+          kubectl -n finrag rollout status deployment/finrag-api --timeout=300s
+          kubectl -n finrag wait --for=condition=complete job/load-check --timeout=180s
+          kubectl -n finrag logs job/load-check | tail -3
+      - name: Cluster state
+        if: always()
+        run: |
+          kubectl -n finrag get all || true
+          kubectl -n finrag describe pods | tail -60 || true
+          kubectl -n finrag logs deployment/finrag-api --all-containers --tail=50 || true
+          kubectl -n finrag logs job/load-check || true

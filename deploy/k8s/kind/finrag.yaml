@@ -1,0 +1,5 @@
+data_dir: /data
+embedder: sentence-transformers/all-MiniLM-L6-v2   # ONNX copy baked into the image
+top_k: 3
+hybrid: true
+llm_backend: fake

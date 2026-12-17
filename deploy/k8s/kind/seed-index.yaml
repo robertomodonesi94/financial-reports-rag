@@ -1,0 +1,10 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: finrag-api
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: fetch-index
+          command: ["python", "/config/seed.py"]
