@@ -71,6 +71,8 @@ def main(argv: list[str] | None = None) -> None:
                    help="default: agent; llamaindex-*: the RAG rebuilt with LlamaIndex (llamaindex_rag.py); "
                         "retrieval*: score only the search (no LLM call)")
     d.add_argument("--out", default="data/eval/dev_eval.json")
+    d.add_argument("--resume", action="store_true", help="keep answered questions in <out>.<mode>.partial.jsonl and continue "
+                   "from there (for provider quotas that stop a run)")
     d.add_argument("--split", choices=["dev", "test"], default="dev", help="test: report once, at the end (indexes all reports)")
     d.add_argument("--model", help="override llm_model, e.g. eu.amazon.nova-pro-v1:0")
     d.add_argument("--impl", choices=["json", "native"], help="override agent_impl")
@@ -138,7 +140,12 @@ def main(argv: list[str] | None = None) -> None:
             return
         over = {"llm_model": args.model, "agent_impl": args.impl, "agent_tools": args.tools, "cost_file": args.cost_file, "cost_cap_usd": args.cost_cap}
         cfg = replace(cfg, **{k: v for k, v in over.items() if v is not None})
-        report = run(cfg, args.n, tuple(args.mode or ["agent"]), out=args.out, split=args.split)
+        from .errors import StopEvaluation
+        try:
+            report = run(cfg, args.n, tuple(args.mode or ["agent"]), out=args.out, split=args.split, resume=args.resume)
+        except StopEvaluation as e:
+            raise SystemExit(f"stopped: {e}\n" + ("answered questions are kept: run the same command again to continue"
+                                                   if args.resume else "use --resume to keep answered questions"))
         print(json.dumps({m: r["summary"] for m, r in report["results"].items()}, indent=1))
         if "cost_usd" in report:
             print(f"cost of this run: {report['cost_usd']} USD; total {report['meter']['spent_usd']} of {report['meter']['cap_usd']}")

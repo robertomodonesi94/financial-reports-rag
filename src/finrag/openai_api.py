@@ -16,6 +16,7 @@ import time
 import requests
 
 from .bedrock import CostMeter, to_converse, text_of
+from .errors import StopEvaluation
 
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
 OPENAI_BASE_URL = "https://api.openai.com/v1"
@@ -104,6 +105,14 @@ def from_openai_response(data: dict) -> dict:
             "usage": {"inputTokens": int(usage.get("prompt_tokens", 0)), "outputTokens": int(usage.get("completion_tokens", 0))}}
 
 
+class QuotaExhausted(StopEvaluation):
+    """The provider's daily request quota is used up: waiting minutes will not help."""
+
+
+def _daily_quota(r: requests.Response) -> bool:
+    return r.status_code == 429 and bool(re.search(r"(?i)per ?day|PerDay", r.text or ""))
+
+
 MAX_WAIT_S = 120.0   # a provider asking for a longer pause (e.g. a quota window) is retried at this pace instead
 
 
@@ -159,6 +168,8 @@ class ChatCompletionsClient:
                 self._sleep(wait)
             self._last = time.monotonic()
             r = self.http.post(self.url, data=payload, headers=headers, timeout=self.timeout)
+            if _daily_quota(r):
+                raise QuotaExhausted(f"{self.model}: daily request quota used up ({r.text[:200]})")
             if r.status_code in (429, 500, 502, 503, 504) and attempt < self.retries:
                 self._sleep(_retry_after(r, attempt))
                 continue

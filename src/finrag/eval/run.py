@@ -7,6 +7,10 @@ mode="retrieval" scores only the search (no answer is generated): fast enough to
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+from ..errors import StopEvaluation
 from ..pipeline import Pipeline
 from ..rag import is_abstention
 from .metrics import citation_precision, doc_hit, number_match, page_hit, summarize, token_f1
@@ -80,7 +84,10 @@ def run_agent(ex: dict, agent, scope: str = "shared") -> dict:
     return row
 
 
-def evaluate(examples: list[dict], pipeline: Pipeline, mode: str = "rag", scope: str = "shared", log=None, **overrides) -> dict:
+def evaluate(examples: list[dict], pipeline: Pipeline, mode: str = "rag", scope: str = "shared", log=None,
+             checkpoint: str | Path | None = None, **overrides) -> dict:
+    """checkpoint: a JSONL file that gets one row per answered question; questions already in it are not asked again.
+    A StopEvaluation (e.g. daily quota used up) ends the run without a row, so the next run picks up there."""
     if mode.startswith("retrieval"):            # retrieval, retrieval-llamaindex-default, retrieval-llamaindex-hybrid
         rag = pipeline.rag(**overrides) if mode == "retrieval" else pipeline.llamaindex(mode.rsplit("-", 1)[1], **overrides)
         rows = [run_retrieval(ex, rag, scope) for ex in examples if ex["type"] != "unanswerable"]
@@ -91,14 +98,31 @@ def evaluate(examples: list[dict], pipeline: Pipeline, mode: str = "rag", scope:
         runner, system = run_rag, pipeline.llamaindex(mode.split("-", 1)[1], **overrides)
     else:
         runner, system = run_agent, pipeline.agent(**overrides)
+    done: dict[str, dict] = {}
+    if checkpoint and Path(checkpoint).exists():
+        for line in Path(checkpoint).read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                done[r["id"]] = r
+        if log and done:
+            log(f"  {len(done)} questions already in {checkpoint}")
     rows = []
     for n, ex in enumerate(examples, 1):
+        if ex["id"] in done:
+            rows.append(done[ex["id"]])
+            continue
         try:
-            rows.append(runner(ex, system, scope))
+            row = runner(ex, system, scope)
+        except StopEvaluation:
+            raise
         except Exception as e:  # e.g. out of GPU memory: record it as a failed answer and go on
             row = _score_common(ex, "", True)
             row["error"] = f"{type(e).__name__}: {e}"[:300]
-            rows.append(row)
+        rows.append(row)
+        if checkpoint:
+            Path(checkpoint).parent.mkdir(parents=True, exist_ok=True)
+            with open(checkpoint, "a", encoding="utf-8") as f:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
         if log and (n % 10 == 0 or n == len(examples)):
             log(f"  {n}/{len(examples)} questions")
     summary = summarize(rows)

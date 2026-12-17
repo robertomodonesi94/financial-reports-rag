@@ -139,3 +139,44 @@ def test_long_quota_pause_is_capped():
     c._sleep = waits.append
     c.converse([{"role": "user", "content": [{"text": "Q"}]}])
     assert waits == [120.0]
+
+
+def test_daily_quota_stops_at_once():
+    from finrag.openai_api import QuotaExhausted
+    body = {"error": {"code": 429, "message": "Quota exceeded: requests per day limit exceeded on Free Tier"}}
+    c = client([FakeResponse(429, body), completion("never")])
+    with pytest.raises(QuotaExhausted):
+        c.converse([{"role": "user", "content": [{"text": "Q"}]}])
+    assert len(c.http.bodies) == 1
+
+
+def test_evaluation_resumes_from_checkpoint(tmp_path):
+    from finrag.errors import StopEvaluation
+    from finrag.eval import run as runmod
+
+    examples = [{"id": f"q{i}", "type": "metrics", "question": f"Q{i}", "answer": "5", "doc_ids": [], "pages": []}
+                for i in range(3)]
+    asked = []
+
+    def runner(ex, system, scope):
+        if ex["id"] == "q1" and not asked.count("stop"):
+            asked.append("stop")
+            raise StopEvaluation("quota")
+        asked.append(ex["id"])
+        return runmod._score_common(ex, "Final answer: 5", False)
+
+    class Pipe:
+        def agent(self, **kw):
+            return None
+
+    orig = runmod.run_agent
+    runmod.run_agent = runner
+    try:
+        ck = tmp_path / "ck.jsonl"
+        with pytest.raises(StopEvaluation):
+            runmod.evaluate(examples, Pipe(), mode="agent", checkpoint=ck)
+        res = runmod.evaluate(examples, Pipe(), mode="agent", checkpoint=ck)
+    finally:
+        runmod.run_agent = orig
+    assert asked == ["q0", "stop", "q1", "q2"]                 # q0 was not asked again
+    assert [r["id"] for r in res["rows"]] == ["q0", "q1", "q2"]

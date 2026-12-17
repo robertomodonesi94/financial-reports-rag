@@ -54,7 +54,9 @@ def prepare(cfg: Config, n: int = 20, log: Callable[[str], None] = print, split:
 
 
 def run(cfg: Config, n: int = 20, modes: tuple[str, ...] = ("agent",), log: Callable[[str], None] = print,
-        out: str | Path | None = None, split: str = "dev") -> dict:
+        out: str | Path | None = None, split: str = "dev", resume: bool = False) -> dict:
+    """resume: keep each answered question in <out>.<mode>.partial.jsonl and skip those already there, so a run stopped
+    by a provider quota continues where it stopped (the final report is written only when every mode is complete)."""
     cfg = replace(cfg, **SETTINGS)
     dev = prepare(cfg, n, log, split)
     pipe = load_pipeline(cfg)
@@ -66,7 +68,8 @@ def run(cfg: Config, n: int = 20, modes: tuple[str, ...] = ("agent",), log: Call
     for mode in modes:
         t0 = time.time()
         before = meter.spent_usd if meter else 0.0
-        res = evaluate(dev, pipe, mode=mode, scope="per_doc", log=log)
+        ckpt = f"{out}.{mode}.partial.jsonl" if (resume and out) else None
+        res = evaluate(dev, pipe, mode=mode, scope="per_doc", log=log, checkpoint=ckpt)
         res["summary"]["seconds"] = round(time.time() - t0)
         if meter:
             res["summary"]["cost_usd"] = round(meter.spent_usd - before, 4)
