@@ -90,6 +90,13 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8001)
 
+    t = sub.add_parser("track", help="log the evaluation reports into MLflow (one run per report and mode)")
+    src = t.add_mutually_exclusive_group()
+    src.add_argument("--git-ref", default="origin/eval-results", help="read the reports from this git ref (default)")
+    src.add_argument("--dir", help="read the reports from this folder instead")
+    t.add_argument("--tracking-uri", default="sqlite:///mlflow.db")
+    t.add_argument("--split", default="test", help="split of the leaderboard printed at the end")
+
     b = sub.add_parser("bedrock-ping", help="one tiny Bedrock call: checks the API key and the model access (cost ~0)")
     b.add_argument("--model", default=None)
     b.add_argument("--cost-file", default=None)
@@ -139,6 +146,11 @@ def main(argv: list[str] | None = None) -> None:
         from .bench_store import DEFAULT_STORES, bench
         stores = {n: ({"url": args.qdrant_url, **o} if o.get("kind") != "numpy" else o) for n, o in DEFAULT_STORES.items()}
         bench(cfg, stores, repeats=args.repeats, out=args.out)
+    elif args.cmd == "track":
+        from .tracking import leaderboard, log_reports, reports_from_dir, reports_from_git
+        reports = reports_from_dir(args.dir) if args.dir else reports_from_git(args.git_ref)
+        print(f"{len(reports)} reports; {log_reports(reports, args.tracking_uri)}")
+        print(leaderboard(args.tracking_uri, split=args.split).to_string(index=False))
     elif args.cmd == "mcp":
         from .mcp_server import serve
         serve(cfg, http=args.http, host=args.host, port=args.port)

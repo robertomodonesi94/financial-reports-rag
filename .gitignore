@@ -18,3 +18,6 @@ deploy/terraform/.terraform/
 deploy/terraform/*.tfplan
 deploy/terraform/plan.txt
 deploy/terraform/ci_override.tf
+mlflow.db
+mlruns/
+mlartifacts/

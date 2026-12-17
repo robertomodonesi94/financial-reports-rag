@@ -16,7 +16,8 @@ ml = ["sentence-transformers>=2.7", "transformers>=4.41", "accelerate>=0.30", "b
 onnx = ["onnxruntime>=1.17", "tokenizers>=0.15,<1"]   # MiniLM on CPU without torch (Bedrock runs, API image)
 api = ["fastapi>=0.110", "uvicorn>=0.29", "pydantic>=2.5"]
 mcp = ["mcp>=2.3,<3"]
-qdrant = ["qdrant-client>=1.15"]       # vector_store: qdrant
+qdrant = ["qdrant-client>=1.15"]
+tracking = ["mlflow>=3,<4"]        # python -m finrag track: evaluation reports into MLflow       # vector_store: qdrant
 # the LlamaIndex comparison (LlamaIndex 0.14 needs Python 3.11+; on 3.10 its tests are skipped)
 llamaindex = ["llama-index-core>=0.14,<0.15; python_version>='3.11'", "llama-index-retrievers-bm25>=0.9; python_version>='3.11'"]                  # MCP server for the agent's tools (python -m finrag mcp) and the agent's MCP client
 dev = ["pytest>=8.0", "httpx>=0.27"]
