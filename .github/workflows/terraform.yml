@@ -1,0 +1,64 @@
+name: Terraform
+
+on:
+  push:
+    paths: ["deploy/terraform/**", "deploy/k8s/**", ".github/workflows/terraform.yml"]
+  pull_request:
+  workflow_dispatch:
+
+# Checks only: the configuration is never applied from here and no AWS credentials are used.
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.3
+          terraform_wrapper: false
+      - name: Format
+        run: terraform fmt -check -diff
+      - name: Init and validate
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+      - name: Plan with placeholder credentials (no AWS call)
+        env:
+          AWS_EC2_METADATA_DISABLED: "true"
+        run: |
+          cat > ci_override.tf <<'HCL'
+          provider "aws" {
+            region                      = var.region
+            access_key                  = "plan-only"
+            secret_key                  = "plan-only"
+            skip_credentials_validation = true
+            skip_requesting_account_id  = true
+            skip_metadata_api_check     = true
+            skip_region_validation      = true
+          }
+          HCL
+          terraform plan -input=false -lock=false -var-file=ci.tfvars -out=ci.tfplan
+          terraform show -no-color ci.tfplan > plan.txt
+          grep -E "^Plan:" plan.txt
+          grep -q "^Plan: 12 to add, 0 to change, 0 to destroy" plan.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terraform-plan
+          path: deploy/terraform/plan.txt
+
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Static security checks (Checkov) on Terraform and the Kubernetes manifests
+        run: |
+          pip install -q "checkov==3.4.15"
+          checkov -d deploy/terraform --framework terraform --compact --quiet
+          kubectl kustomize deploy/k8s/base > k8s-base.yaml
+          checkov -f k8s-base.yaml --framework kubernetes --compact --quiet

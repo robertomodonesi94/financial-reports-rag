@@ -2,9 +2,7 @@
 # by the init container, so the test needs no AWS account and no download.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: finrag
 resources:
-  - namespace.yaml
   - ../base
 images:
   - name: finrag-api

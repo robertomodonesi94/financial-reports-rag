@@ -14,3 +14,7 @@ __pycache__/
 # notebooks
 .ipynb_checkpoints/
 data-full/
+deploy/terraform/.terraform/
+deploy/terraform/*.tfplan
+deploy/terraform/plan.txt
+deploy/terraform/ci_override.tf

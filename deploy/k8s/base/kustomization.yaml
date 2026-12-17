@@ -2,12 +2,15 @@
 # Overlays set the image tag, the config and where the index comes from.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+namespace: finrag
 labels:
   - pairs:
       app.kubernetes.io/name: finrag
     includeSelectors: true
 resources:
+  - namespace.yaml
   - deployment.yaml
+  - networkpolicy.yaml
   - service.yaml
 configMapGenerator:
   - name: finrag-config

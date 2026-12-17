@@ -2,6 +2,10 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: finrag-api
+  annotations:
+    checkov.io/skip1: CKV_K8S_11=no CPU limit on purpose, it throttles the API; memory is limited
+    checkov.io/skip2: CKV_K8S_14=the base has no tag; each overlay sets one (kind/ uses finrag-api:ci)
+    checkov.io/skip3: CKV_K8S_43=the tag is set per overlay; pin a digest when deploying from ECR
 spec:
   replicas: 2
   revisionHistoryLimit: 3
