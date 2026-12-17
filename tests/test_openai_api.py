@@ -131,3 +131,11 @@ def test_gemini_thought_signatures_go_back_with_the_calls():
     assert out[1]["tool_calls"][0]["extra_content"]["google"]["thought_signature"] == "skip_thought_signature_validator"
     assert out[3]["tool_calls"][0]["extra_content"]["google"]["thought_signature"] == "SIG"
     assert "extra_content" not in to_openai_messages(conv[:2])[1]["tool_calls"][0]     # other providers: nothing added
+
+
+def test_long_quota_pause_is_capped():
+    c = client([FakeResponse(429, {"error": {"details": [{"retryDelay": "36000s"}]}}), completion("ok")])
+    waits = []
+    c._sleep = waits.append
+    c.converse([{"role": "user", "content": [{"text": "Q"}]}])
+    assert waits == [120.0]

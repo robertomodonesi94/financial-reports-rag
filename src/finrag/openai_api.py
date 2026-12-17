@@ -104,8 +104,16 @@ def from_openai_response(data: dict) -> dict:
             "usage": {"inputTokens": int(usage.get("prompt_tokens", 0)), "outputTokens": int(usage.get("completion_tokens", 0))}}
 
 
+MAX_WAIT_S = 120.0   # a provider asking for a longer pause (e.g. a quota window) is retried at this pace instead
+
+
 def _retry_after(r: requests.Response, attempt: int) -> float:
-    """Seconds to wait after a 429/5xx: the Retry-After header, else the retryDelay Google puts in the body, else backoff."""
+    """Seconds to wait after a 429/5xx: the Retry-After header, else the retryDelay Google puts in the body, else backoff.
+    Capped at MAX_WAIT_S, so a long quota window ends in an error after the retries instead of a silent hang."""
+    return min(_asked_wait(r, attempt), MAX_WAIT_S)
+
+
+def _asked_wait(r: requests.Response, attempt: int) -> float:
     header = r.headers.get("Retry-After")
     if header and header.replace(".", "", 1).isdigit():
         return float(header)
