@@ -45,6 +45,16 @@ jobs:
           kubectl -n finrag rollout status deployment/finrag-api --timeout=300s
           kubectl -n finrag wait --for=condition=complete job/load-check --timeout=180s
           kubectl -n finrag logs job/load-check | tail -3
+      - name: NetworkPolicy blocks pods of other namespaces
+        run: |
+          kubectl -n finrag run same-ns --image=finrag-api:ci --restart=Never --command \
+            --overrides='{"spec":{"securityContext":{"runAsNonRoot":true,"runAsUser":10001,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"same-ns","image":"finrag-api:ci","command":["python","-c","import urllib.request; urllib.request.urlopen(\"http://finrag-api.finrag/health\", timeout=5)"],"securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]}}}]}}' \
+            -- true
+          kubectl run other-ns --image=finrag-api:ci --restart=Never --command -- \
+            python -c 'import urllib.request; urllib.request.urlopen("http://finrag-api.finrag/health", timeout=5)'
+          kubectl -n finrag wait --for=jsonpath='{.status.phase}'=Succeeded pod/same-ns --timeout=60s
+          kubectl wait --for=jsonpath='{.status.phase}'=Failed pod/other-ns --timeout=60s
+          kubectl logs other-ns | tail -1
       - name: Cluster state
         if: always()
         run: |
