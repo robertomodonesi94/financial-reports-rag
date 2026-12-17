@@ -1,0 +1,1 @@
+rag: {"n_answerable": 110, "n_unanswerable": 8, "doc_hit": 1.0, "page_hit": 0.627, "number_match": 0.277, "f1": 0.087, "citation_precision": 1.0, "false_abstention": 0.445, "wrong_answer_rate": 0.477, "abstention_accuracy": 1.0, "invalid_citation_rate": 0.0, "errors": 0, "seconds": 693, "cost_usd": 0.0}
