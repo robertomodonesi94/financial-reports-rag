@@ -13,7 +13,9 @@ Questions need information extraction from long PDFs, tables and numerical reaso
 > the tool-using agent gives the right figure on 48% of the unseen test questions; it is served by **AWS Lambda**. The agent's
 > tools are also served over **MCP**, and **Qdrant** and **LlamaIndex** were measured against the hand-written pipeline (see
 > *MCP server, Qdrant and LlamaIndex*). That comparison found that the scoring rule under-counted the RAG: scored on the whole
-> answer, RAG, LlamaIndex and agent are within 2 questions of 83. CI runs the 106 tests and builds and tests the Docker image on every push.
+> answer, RAG, LlamaIndex and agent are within 2 questions of 83. CI runs the 107 tests and builds and tests the Docker image on every push;
+> it also deploys the API to a local **Kubernetes** cluster (kind) and checks a **Terraform** version of the AWS setup (validated and
+> planned, not applied). Evaluation reports are logged in **MLflow** (see *Platform*).
 
 ## What is in it
 
@@ -32,7 +34,9 @@ Questions need information extraction from long PDFs, tables and numerical reaso
 | `vector_store.py`, `bench_store.py` | Qdrant as the vector store (HNSW, report filter) and its benchmark against the exact index |
 | `llamaindex_rag.py` | The RAG rebuilt with LlamaIndex (documented setup and hybrid), on the same chunks, vectors and LLM client |
 | `bedrock.py`, `native_agent.py` | Amazon Bedrock Converse client with a hard spending cap; agent on native tool calling, with `read_page` and a first search seeded from the RAG retrieval |
+| `tracking.py` | Evaluation reports into MLflow: one run per report and mode, with parameters, metrics and per-question rows |
 | `deploy/` | CloudFormation bootstrap (OIDC role, ECR, S3, Lambda role), evaluation requests run by GitHub Actions, signed smoke test |
+| `deploy/k8s/`, `deploy/terraform/` | Kubernetes manifests (kustomize: base + kind overlay) and the same AWS setup as the CloudFormation template in Terraform |
 
 ```
 FinanceBench ──► fetch: questions + PDFs ──► pages ──► chunks (with page) ──► embeddings ──► VectorIndex ─┐
@@ -66,7 +70,7 @@ The default model is a 7B instruct model loaded in 4 bit (it fits a free Colab T
 
 ```bash
 pip install -e ".[api,dev]"
-pytest                      # 106 tests (MCP, Qdrant and LlamaIndex ones need the extras: .[mcp,qdrant,llamaindex]): retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
+pytest                      # 107 tests (MCP, Qdrant, LlamaIndex and MLflow ones need the extras: .[mcp,qdrant,llamaindex,tracking]): retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
 ```
 
 Set `embedder: hashing` and `llm_backend: fake` to exercise the whole pipeline offline.
@@ -362,6 +366,77 @@ docker run -p 8080:8080 -v "$PWD/data:/app/data" -e FINRAG_CONFIG=configs/docker
 
 If the index was built with a sentence-transformers model, build the image with `--build-arg EXTRAS=api,ml` (large) or rebuild the index with `embedder: hashing`.
 
+## Platform: Kubernetes, Terraform and MLflow
+
+Three additions that run at zero cost: nothing here creates cloud resources.
+
+### Kubernetes (`deploy/k8s/`, tested on kind in CI)
+
+- **base/**: the API image from `Dockerfile.lambda` (ONNX embedder, boto3) as a Deployment of 2 replicas behind a Service. An init
+  container copies the index from S3 (`FINRAG_INDEX_S3`, the same start-up step as the Lambda function) into a shared volume.
+  Startup, readiness and liveness probes on `/health`; rolling updates with `maxUnavailable: 0` and a short `preStop` pause, so
+  a pod leaves the Service before it stops. Pods run as a non-root user, read-only root filesystem, all capabilities dropped,
+  seccomp on, no service-account token; the namespace enforces the **restricted** Pod Security Standard. A **NetworkPolicy** lets
+  in only port 8080 from the same namespace and lets out only DNS and HTTPS.
+- **kind/**: the same manifests with a fake LLM and a one-page demo report that the init container indexes, so the test needs no
+  AWS account and no download.
+
+`.github/workflows/k8s.yml` validates the rendered manifests against the Kubernetes schemas (kubeconform), builds the image,
+creates a kind cluster, deploys, and checks:
+
+| check | result in CI |
+|---|---|
+| rollout of 2 replicas, `/health` and `/ask` through the Service | passes |
+| `kubectl rollout restart` while a Job calls the Service every 0.2 s | 444 calls, 0 failed |
+| a pod in another namespace calls the API | refused by the NetworkPolicy |
+
+```bash
+kind create cluster --config deploy/k8s/kind/cluster.yaml
+docker build -f Dockerfile.lambda -t finrag-api:ci . && kind load docker-image finrag-api:ci
+kubectl apply -k deploy/k8s/kind && kubectl -n finrag rollout status deployment/finrag-api
+kubectl -n finrag port-forward service/finrag-api 8080:80
+```
+
+For a real cluster, an overlay would set the ECR image by digest, `FINRAG_INDEX_S3`, and AWS credentials for the pods (EKS Pod
+Identity or IRSA with the permissions of the Lambda role). That was not deployed: the API runs on Lambda.
+
+### Terraform (`deploy/terraform/`, validated and planned in CI, not applied)
+
+The resources of `deploy/bootstrap.yaml` written in Terraform: GitHub OIDC provider (optional), deploy role trusted only by the
+`main` branch, ECR repository with the Lambda pull policy and a keep-3 lifecycle rule, encrypted private S3 bucket, log group
+and function role, with the same IAM permissions. The account id is a variable, so `plan` needs no AWS call.
+
+`.github/workflows/terraform.yml` runs `terraform fmt -check`, `validate`, and `plan` with placeholder credentials
+(12 resources to add; the plan is kept as a build artifact). The live stack is still the CloudFormation one.
+
+**Checkov** scans the Terraform code and the Kubernetes base in the same workflow: Terraform 81 checks passed, Kubernetes 88.
+The checks skipped are written next to the resource with the reason: KMS keys (1 USD a month each), S3 versioning,
+replication and access logs (the index is rebuilt at each deploy), one-year log retention (7 days on purpose), no CPU limit
+(throttling) and the image tag, which each overlay sets.
+
+### MLflow (`python -m finrag track`)
+
+The evaluation reports on the `eval-results` branch (or any folder of `dev-eval` reports) are logged into MLflow, one run per
+report and mode: parameters (model, mode, split, MCP or local tools, retrieval settings, run config), every summary metric
+(number match, page hit, false abstention, cost...) and the per-question rows as an artifact. Runs already logged are skipped.
+
+```bash
+pip install -e ".[tracking]"
+python -m finrag track                       # 18 reports -> 25 runs in sqlite:///mlflow.db, then the test leaderboard
+mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
+Test split, harness score (`Final answer:` line), as printed by the command:
+
+| request | mode | number_match | page hit | false abstention | cost (USD) |
+|---|---|---|---|---|---|
+| test-final | agent | 0.482 | | 0.191 | 2.01 |
+| agents2-test-2 | llamaindex-default | 0.470 | 0.673 | 0.045 | 0.26 |
+| test-final-rag | rag | 0.313 | 0.627 | 0.255 | 0.25 |
+
+With all runs in one place the run-to-run noise is easy to see: the same agent configuration run twice on 20 dev questions
+(`iter6-greedy-twice`) scored 0.294 and 0.118.
+
 ## Design decisions
 
 - **Tables are read row by row.** Plain PDF extraction returns one table cell per line, so a figure loses its row label and its year. `pdf_layout: rows` rebuilds the visual rows from word positions (`Trade receivables, net 1,615.9 1,864.3`), chunks keep their line breaks, and every chunk after the first repeats the page header (statement title and column years).
@@ -389,6 +464,8 @@ If the index was built with a sentence-transformers model, build the image with 
 - `number_match` checks only the first figure of the gold answer; `f1` under-scores paraphrases. Read the answers.
 - A 7B model in 4 bit follows the agent's JSON protocol imperfectly: failures are logged as `invalid` steps.
 - Bedrock results vary from run to run even at temperature 0: differences of a few questions on 40 are noise.
+- Kubernetes runs only on a local kind cluster in CI, and the Terraform code is planned, not applied: the API in production is
+  the Lambda function created from the CloudFormation stack.
 - The Bedrock agent answers half of the unanswerable questions: for unsupervised use, prefer the RAG or add an abstention check.
 
 ## Data and licences
