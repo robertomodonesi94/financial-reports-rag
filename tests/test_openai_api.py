@@ -118,3 +118,16 @@ def test_native_agent_runs_on_the_openai_format():
     third = c.http.bodies[2]["messages"]
     assert [m["role"] for m in third][-4:] == ["assistant", "tool", "assistant", "tool"]
     assert c.meter.calls == 3
+
+
+def test_gemini_thought_signatures_go_back_with_the_calls():
+    resp = completion(None, [("calculate", {"expression": "1+1"})], "tool_calls")
+    resp._body["choices"][0]["message"]["tool_calls"][0]["extra_content"] = {"google": {"thought_signature": "SIG"}}
+    use = from_openai_response(resp._body)["output"]["message"]["content"][0]["toolUse"]
+    seeded = {"toolUse": {"toolUseId": "seed", "name": "search_corpus", "input": {"query": "q"}}}
+    conv = [{"role": "user", "content": [{"text": "Q"}]}, {"role": "assistant", "content": [seeded]},
+            {"role": "user", "content": [tool_result("seed", [])]}, {"role": "assistant", "content": [{"toolUse": use}]}]
+    out = to_openai_messages(conv, None, dummy_signature="skip_thought_signature_validator")
+    assert out[1]["tool_calls"][0]["extra_content"]["google"]["thought_signature"] == "skip_thought_signature_validator"
+    assert out[3]["tool_calls"][0]["extra_content"]["google"]["thought_signature"] == "SIG"
+    assert "extra_content" not in to_openai_messages(conv[:2])[1]["tool_calls"][0]     # other providers: nothing added

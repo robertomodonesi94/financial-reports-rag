@@ -38,9 +38,15 @@ def _tool_content(block: dict) -> str:
     return ("ERROR: " + text) if block.get("status") == "error" else text
 
 
-def to_openai_messages(messages: list[dict], system: list[dict] | None = None) -> list[dict]:
+# Gemini 3 wants back the thought signature of each function call it made. A call the model did not make (the agent's
+# seeded first search) has none: Google documents this placeholder for such calls.
+GEMINI_DUMMY_SIGNATURE = "skip_thought_signature_validator"
+
+
+def to_openai_messages(messages: list[dict], system: list[dict] | None = None, dummy_signature: str = "") -> list[dict]:
     """Converse messages -> Chat Completions messages. A Converse user turn may carry tool results and text together:
-    the tool results become `tool` messages right after the assistant's calls, the text a user message after them."""
+    the tool results become `tool` messages right after the assistant's calls, the text a user message after them.
+    Provider data returned with a tool call (Gemini's thought signature) is sent back with it."""
     out: list[dict] = []
     if system:
         out.append({"role": "system", "content": "\n\n".join(b["text"] for b in system if "text" in b)})
@@ -49,9 +55,18 @@ def to_openai_messages(messages: list[dict], system: list[dict] | None = None) -
         texts = [b["text"] for b in blocks if "text" in b]
         if m["role"] == "assistant":
             msg: dict = {"role": "assistant", "content": "\n".join(texts) or None}
-            calls = [{"id": b["toolUse"]["toolUseId"], "type": "function",
-                      "function": {"name": b["toolUse"]["name"], "arguments": json.dumps(b["toolUse"].get("input", {}))}}
-                     for b in blocks if "toolUse" in b]
+            calls = []
+            for b in blocks:
+                if "toolUse" not in b:
+                    continue
+                u = b["toolUse"]
+                call = {"id": u["toolUseId"], "type": "function",
+                        "function": {"name": u["name"], "arguments": json.dumps(u.get("input", {}))}}
+                if u.get("extra_content"):
+                    call["extra_content"] = u["extra_content"]
+                elif dummy_signature:
+                    call["extra_content"] = {"google": {"thought_signature": dummy_signature}}
+                calls.append(call)
             if calls:
                 msg["tool_calls"] = calls
             out.append(msg)
@@ -78,8 +93,11 @@ def from_openai_response(data: dict) -> dict:
             args = json.loads(fn.get("arguments") or "{}")
         except json.JSONDecodeError:
             args = {"_unparsed_arguments": fn.get("arguments")}
-        content.append({"toolUse": {"toolUseId": call.get("id") or f"call_{i}", "name": fn.get("name", ""),
-                                    "input": args if isinstance(args, dict) else {"value": args}}})
+        use = {"toolUseId": call.get("id") or f"call_{i}", "name": fn.get("name", ""),
+               "input": args if isinstance(args, dict) else {"value": args}}
+        if call.get("extra_content"):          # e.g. Gemini's thought signature, to send back with the call
+            use["extra_content"] = call["extra_content"]
+        content.append({"toolUse": use})
     usage = data.get("usage") or {}
     return {"output": {"message": {"role": "assistant", "content": content}},
             "stopReason": _STOP.get(choice.get("finish_reason") or "", choice.get("finish_reason") or ""),
@@ -112,12 +130,13 @@ class ChatCompletionsClient:
         self.meter.price(model)                                      # unknown price: refuse at once
         self.key = os.environ.get(api_key_env) or "proxy-injected"
         self.min_interval_s, self.reasoning_effort = min_interval_s, reasoning_effort
+        self.dummy_signature = GEMINI_DUMMY_SIGNATURE if "generativelanguage.googleapis.com" in base_url else ""
         self.http = session or requests.Session()
         self._sleep, self._last = sleep, 0.0
 
     def converse(self, messages: list[dict], system: list[dict] | None = None, tools: list[dict] | None = None,
                  max_tokens: int = 400, temperature: float = 0.0) -> dict:
-        body: dict = {"model": self.model, "messages": to_openai_messages(messages, system),
+        body: dict = {"model": self.model, "messages": to_openai_messages(messages, system, self.dummy_signature),
                       "max_tokens": max_tokens, "temperature": temperature}
         if tools:
             body["tools"] = to_openai_tools(tools)
