@@ -1,0 +1,24 @@
+# Google Gemini through its OpenAI-compatible endpoint (llm_backend: openai_api), same retrieval and agent as configs/bedrock.yaml.
+# Key: environment variable GEMINI_API_KEY (from aistudio.google.com), or a proxy that adds "Authorization: Bearer <key>".
+data_dir: data
+embedder: sentence-transformers/all-MiniLM-L6-v2
+top_k: 10
+hybrid: true
+query_rewrite: glossary
+auto_filter: true
+max_context_chars: 10000
+
+llm_backend: openai_api
+llm_api_base_url: https://generativelanguage.googleapis.com/v1beta/openai
+llm_api_key_env: GEMINI_API_KEY
+llm_model: gemini-3.5-flash-lite          # gemini-2.5-* are closed to new keys; 3.5 Flash was often overloaded (503)
+llm_price_per_1k: [0.0, 0.0]               # free tier (AI Studio key): the meter still counts tokens and calls
+llm_min_interval_s: 4.0                    # stay under the free tier's requests-per-minute limit
+max_new_tokens: 400
+temperature: 0.0
+
+agent_max_steps: 8
+agent_seed_k: 10
+agent_impl: native                        # tool calling through the OpenAI "tools" field
+cost_cap_usd: 1.0
+cost_file: data/gemini_cost.json

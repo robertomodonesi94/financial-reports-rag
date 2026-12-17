@@ -115,7 +115,7 @@ class Pipeline:
             from .native_agent import NativeAgent
             client = getattr(self.llm, "client", None)
             if client is None or not hasattr(client, "converse"):
-                raise ValueError("agent_impl: native needs llm_backend: bedrock (a client with converse())")
+                raise ValueError("agent_impl: native needs llm_backend: bedrock or openai_api (a client with converse())")
             return NativeAgent(client, toolbox, cfg.agent_max_steps, cfg.max_new_tokens, cfg.temperature, auto_filter=cfg.auto_filter,
                                seed_k=cfg.agent_seed_k, seed_note=cfg.agent_seed_note)
         return Agent(self.llm, toolbox, cfg.agent_max_steps, cfg.max_new_tokens, cfg.temperature, auto_filter=cfg.auto_filter,

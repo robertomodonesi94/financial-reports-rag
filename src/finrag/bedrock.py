@@ -41,6 +41,7 @@ class CostMeter:
     output_tokens: int = 0
     calls: int = 0
     by_model: dict = field(default_factory=dict)
+    prices: dict = field(default_factory=dict)   # extra {model: (USD per 1K input, per 1K output)}, e.g. from the config
 
     def __post_init__(self):
         if self.path and Path(self.path).exists():
@@ -49,10 +50,11 @@ class CostMeter:
                 if k in saved:
                     setattr(self, k, saved[k])
 
-    @staticmethod
-    def price(model_id: str) -> tuple[float, float]:
+    def price(self, model_id: str) -> tuple[float, float]:
+        if model_id in self.prices:
+            return tuple(self.prices[model_id])
         if model_id not in PRICES_PER_1K:
-            raise BudgetExceeded(f"no price known for {model_id}: add it to PRICES_PER_1K before using it")
+            raise BudgetExceeded(f"no price known for {model_id}: add it to PRICES_PER_1K or set llm_price_per_1k")
         return PRICES_PER_1K[model_id]
 
     def check(self, model_id: str, max_input_tokens: int, max_output_tokens: int) -> None:

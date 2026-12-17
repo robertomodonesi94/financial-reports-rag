@@ -128,6 +128,14 @@ def get_llm(cfg: Config) -> LLM:
         from .bedrock import BedrockClient, BedrockLLM, CostMeter
         meter = CostMeter(cfg.cost_cap_usd, cfg.cost_file or None)
         return BedrockLLM(BedrockClient(cfg.llm_model, cfg.bedrock_region, meter, transport=cfg.bedrock_transport, top_k=cfg.bedrock_top_k))
+    if cfg.llm_backend == "openai_api":
+        from .bedrock import CostMeter
+        from .openai_api import ChatCompletionsClient, ChatCompletionsLLM
+        prices = {cfg.llm_model: tuple(cfg.llm_price_per_1k)} if cfg.llm_price_per_1k else {}
+        meter = CostMeter(cfg.cost_cap_usd, cfg.cost_file or None, prices=prices)
+        return ChatCompletionsLLM(ChatCompletionsClient(
+            cfg.llm_model, cfg.llm_api_base_url, meter, api_key_env=cfg.llm_api_key_env,
+            min_interval_s=cfg.llm_min_interval_s, reasoning_effort=cfg.llm_reasoning_effort))
     if cfg.llm_backend == "fake":
         return FakeLLM(fn=lambda _m: ABSTAIN_TEXT)
     raise ValueError(f"Unknown llm_backend: {cfg.llm_backend}")

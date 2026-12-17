@@ -43,6 +43,12 @@ class Config:
     bedrock_region: str = "eu-north-1"
     bedrock_transport: str = "https"   # https: Bedrock API key (Bearer) | boto3: IAM credentials (Lambda)
     bedrock_top_k: int = 0             # >0: sample only from the top k tokens (1 = greedy; temperature 0 alone still varies)
+    # Hosted APIs in the OpenAI format (llm_backend: openai_api): OpenAI, or Gemini through its OpenAI-compatible endpoint
+    llm_api_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
+    llm_api_key_env: str = "GEMINI_API_KEY"   # environment variable with the key (none: a proxy may inject it)
+    llm_price_per_1k: tuple = ()               # (input, output) USD per 1K tokens; (0, 0) on a free tier
+    llm_min_interval_s: float = 0.0            # space calls to stay under the requests-per-minute limit
+    llm_reasoning_effort: str = ""             # "none"/"low" for thinking models, so thinking does not use max_new_tokens
     cost_cap_usd: float = 2.0     # calls stop before the total spend could pass this
     cost_file: str = ""           # JSON file that keeps the total across runs ("" = this run only)
 
