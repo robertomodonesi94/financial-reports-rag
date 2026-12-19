@@ -13,9 +13,10 @@ Questions need information extraction from long PDFs, tables and numerical reaso
 > the tool-using agent gives the right figure on 48% of the unseen test questions; it is served by **AWS Lambda**. The agent's
 > tools are also served over **MCP**, and **Qdrant** and **LlamaIndex** were measured against the hand-written pipeline (see
 > *MCP server, Qdrant and LlamaIndex*). That comparison found that the scoring rule under-counted the RAG: scored on the whole
-> answer, RAG, LlamaIndex and agent are within 2 questions of 83. CI runs the 107 tests and builds and tests the Docker image on every push;
+> answer, RAG, LlamaIndex and agent are within 2 questions of 83. CI runs the 117 tests and builds and tests the Docker image on every push;
 > it also deploys the API to a local **Kubernetes** cluster (kind) and checks a **Terraform** version of the AWS setup (validated and
-> planned, not applied). Evaluation reports are logged in **MLflow** (see *Platform*).
+> planned, not applied). Evaluation reports are logged in **MLflow** (see *Platform*). Through an **OpenAI-format** client the
+> same agent also runs on **Gemini 3.5 Flash Lite** (free tier): 69% right figures on the same test questions (see *OpenAI-format API: Gemini*).
 
 ## What is in it
 
@@ -34,6 +35,7 @@ Questions need information extraction from long PDFs, tables and numerical reaso
 | `vector_store.py`, `bench_store.py` | Qdrant as the vector store (HNSW, report filter) and its benchmark against the exact index |
 | `llamaindex_rag.py` | The RAG rebuilt with LlamaIndex (documented setup and hybrid), on the same chunks, vectors and LLM client |
 | `bedrock.py`, `native_agent.py` | Amazon Bedrock Converse client with a hard spending cap; agent on native tool calling, with `read_page` and a first search seeded from the RAG retrieval |
+| `openai_api.py` | Client for the OpenAI Chat Completions format (tool calls included), translated to and from the Converse shape the agent uses; Gemini through its OpenAI-compatible endpoint |
 | `tracking.py` | Evaluation reports into MLflow: one run per report and mode, with parameters, metrics and per-question rows |
 | `deploy/` | CloudFormation bootstrap (OIDC role, ECR, S3, Lambda role), evaluation requests run by GitHub Actions, signed smoke test |
 | `deploy/k8s/`, `deploy/terraform/` | Kubernetes manifests (kustomize: base + kind overlay) and the same AWS setup as the CloudFormation template in Terraform |
@@ -70,7 +72,7 @@ The default model is a 7B instruct model loaded in 4 bit (it fits a free Colab T
 
 ```bash
 pip install -e ".[api,dev]"
-pytest                      # 107 tests (MCP, Qdrant, LlamaIndex and MLflow ones need the extras: .[mcp,qdrant,llamaindex,tracking]): retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
+pytest                      # 117 tests (MCP, Qdrant, LlamaIndex and MLflow ones need the extras: .[mcp,qdrant,llamaindex,tracking]): retrieval, page-aware chunking, citations, agent loop, metrics, API (fake LLM, hashing embedder)
 ```
 
 Set `embedder: hashing` and `llm_backend: fake` to exercise the whole pipeline offline.
@@ -244,6 +246,42 @@ Problems met on the way, each fixed in the code or the template: Bedrock API key
 roles), OIDC subject claims that now carry numeric ids, Bedrock throttling on a new account (adaptive retries), Lambda rejecting
 multi-platform image indexes (`--provenance=false`), ECR access for Lambda (repository policy), and one-hour role sessions that
 expired in the middle of a long evaluation (the workflow now downloads and indexes the reports before taking the credentials).
+
+## OpenAI-format API: Gemini
+
+The Bedrock client speaks the Converse API. `openai_api.py` adds a client for the **OpenAI Chat Completions format** (messages,
+`tools`, `tool_calls`) and translates it to and from the Converse shape that the RAG and the native agent already use, so both run
+unchanged on any OpenAI-compatible provider (`llm_backend: openai_api`). Measured with **Gemini 3.5 Flash Lite** on Google's
+OpenAI-compatible endpoint, free tier (`configs/gemini.yaml`). Retrieval and agent settings are copied from the Bedrock
+configuration; the development set was used only to get the client working, not to tune anything.
+
+**Test set (the same 118 questions as the Bedrock table), run once**
+
+| | right figure | false abstention | wrong answers among those given | abstains on unanswerable | cost |
+|---|---|---|---|---|---|
+| RAG | 23/83 (0.28)* | 0.45 | 0.48 | 8/8 | $0 (free tier) |
+| **agent** | **57/83 (0.69)** | 0.09 | 0.24 | 7/8 | $0 (free tier) |
+| *Nova 2 Lite on Bedrock, for reference* | *RAG 26/83, agent 40/83* | | | *RAG 8/8, agent 4/8* | *$0.25 + $2.01* |
+
+\* Final-line scoring, like the Bedrock RAG row. On the 40 development questions: RAG 14/34, agent 24/34 (Nova 2 Lite agent: 15/34).
+
+Same tools, same retrieval, same seeded first search: with Gemini the agent gets 17 more figures than with Nova 2 Lite, abstains less
+on answerable questions and more often on unanswerable ones. The RAG is level (3 questions apart is within run-to-run noise).
+This compares two models, not two methods, and each number comes from a single run.
+
+What it took, each fixed in the code with a test:
+
+- **Thought signatures.** Gemini 3 attaches a signature to each tool call (`extra_content.google.thought_signature`) and rejects the
+  next request if it is not sent back. The first search, injected by the code rather than chosen by the model, has none and gets the
+  placeholder Google documents for that case. Before the fix every agent question failed.
+- **Free-tier limits.** 500 requests per day per model. A 429 that names a daily limit stops the run (`QuotaExhausted`) instead of
+  failing every remaining question, and waits on other 429s are capped at 2 minutes. `dev-eval --resume` keeps a per-question
+  checkpoint: the agent's test run was done once over two days (100 + 18 questions, same code and configuration).
+- **Spending cap.** The same meter as Bedrock: prices come from the configuration (0 on the free tier), and a model without a
+  known price is refused rather than run uncapped.
+
+The Gemini runs were made from a development session, not by `eval-aws.yml`; their reports are on the `eval-results` branch
+(`2026-12-17-gemini-local/`) and in MLflow. Only public filings and FinanceBench questions were sent to the API.
 
 ## MCP server, Qdrant and LlamaIndex
 
@@ -466,6 +504,7 @@ With all runs in one place the run-to-run noise is easy to see: the same agent c
 - Bedrock results vary from run to run even at temperature 0: differences of a few questions on 40 are noise.
 - Kubernetes runs only on a local kind cluster in CI, and the Terraform code is planned, not applied: the API in production is
   the Lambda function created from the CloudFormation stack.
+- Gemini results come from one run each on the free tier, made from a development session rather than the CI workflow.
 - The Bedrock agent answers half of the unanswerable questions: for unsupervised use, prefer the RAG or add an abstention check.
 
 ## Data and licences
